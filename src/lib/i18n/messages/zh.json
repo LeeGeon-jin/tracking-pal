@@ -25,6 +25,7 @@
   "export_md": "导出 .md",
   "back": "返回",
   "enable": "启用",
+  "enabled": "已启用",
   "create_new": "+ 新建",
   "not_set": "未设置",
   "local_tz": "本地",

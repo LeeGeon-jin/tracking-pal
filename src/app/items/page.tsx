@@ -8,6 +8,7 @@ import { getStarterTemplates } from "@/lib/templates/starters";
 import {
   archiveItem,
   enableTemplate,
+  isTemplateEnabled,
   listItems,
   upsertItem,
 } from "@/lib/local/items";
@@ -184,26 +185,33 @@ export default function ItemsPage() {
           <h2 className="section-title">{t("templates_title")}</h2>
           <p className="text-xs text-[var(--text-secondary)] mb-3">{t("templates_desc")}</p>
           <div className="space-y-2">
-            {starters.map((tpl) => (
-              <div key={tpl.id} className="list-card">
-                <div className="flex-1">
-                  <div className="font-medium">
-                    {tpl.icon} {tpl.name}
+            {starters.map((tpl) => {
+              const alreadyOn = isTemplateEnabled(tpl, items);
+              return (
+                <div key={tpl.id} className="list-card">
+                  <div className="flex-1">
+                    <div className="font-medium">
+                      {tpl.icon} {tpl.name}
+                    </div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-1">{tpl.description}</div>
                   </div>
-                  <div className="text-xs text-[var(--text-secondary)] mt-1">{tpl.description}</div>
+                  <button
+                    type="button"
+                    className={`pill-btn shrink-0 ${alreadyOn ? "pill-enabled" : "pill-accent"}`}
+                    disabled={alreadyOn}
+                    aria-disabled={alreadyOn}
+                    onClick={async () => {
+                      if (alreadyOn) return;
+                      await enableTemplate(tpl);
+                      await load();
+                      await refresh();
+                    }}
+                  >
+                    {alreadyOn ? t("enabled") : t("enable")}
+                  </button>
                 </div>
-                <button
-                  className="pill-btn pill-accent shrink-0"
-                  onClick={async () => {
-                    await enableTemplate(tpl);
-                    await load();
-                    await refresh();
-                  }}
-                >
-                  {t("enable")}
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 

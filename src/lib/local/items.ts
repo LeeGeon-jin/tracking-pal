@@ -52,9 +52,34 @@ export async function archiveItem(id: string, archived = true) {
   await upsertItem({ ...item, isArchived: archived });
 }
 
+/** Match an active item to a starter by sourceTemplate id, then by localized name. */
+export function itemMatchesTemplate(
+  item: LocalTrackerItem,
+  template: StarterTemplate,
+): boolean {
+  if (item.isArchived) return false;
+  const source = item.fieldSchema?.sourceTemplate;
+  if (typeof source === "string" && source === template.id) return true;
+  return item.name === template.name;
+}
+
+export function findItemForTemplate(
+  items: LocalTrackerItem[],
+  template: StarterTemplate,
+): LocalTrackerItem | undefined {
+  return items.find((i) => itemMatchesTemplate(i, template));
+}
+
+export function isTemplateEnabled(
+  template: StarterTemplate,
+  items: LocalTrackerItem[],
+): boolean {
+  return Boolean(findItemForTemplate(items, template));
+}
+
 export async function enableTemplate(template: StarterTemplate): Promise<LocalTrackerItem> {
   const items = await listItems(true);
-  const existed = items.find((i) => i.name === template.name && !i.isArchived);
+  const existed = findItemForTemplate(items, template);
   if (existed) return existed;
   return upsertItem({
     name: template.name,

@@ -25,6 +25,7 @@
   "export_md": "Экспорт .md",
   "back": "Назад",
   "enable": "Включить",
+  "enabled": "Включено",
   "create_new": "+ Новый",
   "not_set": "Не задано",
   "local_tz": "Локальная",

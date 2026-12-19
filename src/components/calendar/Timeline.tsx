@@ -10,7 +10,11 @@ import type { LocalTrackerEntry, LocalTrackerItem } from "@/lib/types";
 const HOUR_HEIGHT = 56;
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-export function Timeline() {
+export function Timeline({
+  onSelectItem,
+}: {
+  onSelectItem?: (item: LocalTrackerItem) => void;
+}) {
   const { selectedDate, items, entries, account, refresh } = useApp();
   const { t } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -120,7 +124,9 @@ export function Timeline() {
           return (
             <div
               key={`${b.item.id}-${idx}-${b.start}`}
-              className="time-block"
+              role="button"
+              tabIndex={0}
+              className="time-block time-block-tap"
               style={{
                 top,
                 height,
@@ -129,12 +135,24 @@ export function Timeline() {
                   : `${b.item.color}33`,
                 borderColor: `${b.item.color}66`,
               }}
+              onClick={() => onSelectItem?.(b.item)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelectItem?.(b.item);
+                }
+              }}
+              aria-label={b.label}
             >
               {isCheck ? (
                 <button
+                  type="button"
                   className={`check-circle ${checked ? "checked" : ""}`}
                   style={{ borderColor: b.item.color }}
-                  onClick={() => void onToggle(b.item)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void onToggle(b.item);
+                  }}
                   aria-label={t("check")}
                 />
               ) : (
