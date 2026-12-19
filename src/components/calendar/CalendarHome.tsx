@@ -3,29 +3,28 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/components/common/AppProvider";
+import { useI18n } from "@/components/common/I18nProvider";
 import { WeekStrip } from "./WeekStrip";
 import { AllDayStrip } from "./AllDayStrip";
 import { Timeline } from "./Timeline";
 import { FloatingNav } from "./FloatingNav";
 import { QuickAddSheet } from "./QuickAddSheet";
-import {
-  approxLunarLabel,
-  formatMonthLabel,
-  formatSelectedDate,
-  shiftDay,
-} from "@/lib/utils/date";
+import { formatMonthLabel, formatSelectedDate } from "@/lib/i18n/format";
+import { approxLunarLabel, shiftDay } from "@/lib/utils/date";
 
 export function CalendarHome() {
   const { ready, selectedDate, setSelectedDate } = useApp();
+  const { t, locale } = useI18n();
   const [addOpen, setAddOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const showLunar = locale === "zh" || locale === "zh-TW";
 
   if (!ready) {
     return (
       <div className="page-loading">
-        <div className="brand-mark">长期追踪宝</div>
-        <p className="text-[var(--text-secondary)] text-sm">正在准备本地数据…</p>
+        <div className="brand-mark">{t("brand_name")}</div>
+        <p className="text-[var(--text-secondary)] text-sm">{t("loading_local")}</p>
       </div>
     );
   }
@@ -34,20 +33,25 @@ export function CalendarHome() {
     <div className="page-calendar">
       <header className="cal-header safe-top">
         <Link href="/month" className="pill-btn">
-          <ChevronLeft /> {formatMonthLabel(selectedDate)}
+          <ChevronLeft /> {formatMonthLabel(selectedDate, locale)}
         </Link>
         <div className="pill-group">
-          <Link href="/month" className="icon-btn" aria-label="月视图" title="月视图">
+          <Link
+            href="/month"
+            className="icon-btn"
+            aria-label={t("month_view")}
+            title={t("month_view")}
+          >
             <ListIcon />
           </Link>
           <button
             className="icon-btn"
-            aria-label="搜索"
+            aria-label={t("search")}
             onClick={() => setSearchOpen((v) => !v)}
           >
             <SearchIcon />
           </button>
-          <button className="icon-btn" aria-label="新增" onClick={() => setAddOpen(true)}>
+          <button className="icon-btn" aria-label={t("add")} onClick={() => setAddOpen(true)}>
             <PlusIcon />
           </button>
         </div>
@@ -57,7 +61,7 @@ export function CalendarHome() {
         <div className="px-4 pb-2">
           <input
             className="field"
-            placeholder="搜索项目或备注…"
+            placeholder={t("search_placeholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -77,8 +81,10 @@ export function CalendarHome() {
           if (Math.abs(dx) > 40) setSelectedDate(shiftDay(selectedDate, dx < 0 ? 1 : -1));
         }}
       >
-        <div className="selected-title">{formatSelectedDate(selectedDate)}</div>
-        <div className="selected-sub">{approxLunarLabel(selectedDate)}</div>
+        <div className="selected-title">{formatSelectedDate(selectedDate, locale)}</div>
+        {showLunar ? (
+          <div className="selected-sub">{approxLunarLabel(selectedDate)}</div>
+        ) : null}
       </div>
 
       <AllDayStrip />

@@ -1,4 +1,6 @@
 import type { Cadence, DisplayZone, FieldType } from "@/lib/types";
+import type { AppLocale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/messages/catalog";
 
 export interface StarterTemplate {
   id: string;
@@ -14,91 +16,120 @@ export interface StarterTemplate {
   isRecurring: boolean;
 }
 
-export const STARTER_TEMPLATES: StarterTemplate[] = [
-  {
-    id: "sleep",
-    name: "睡眠质量",
-    description: "多段睡眠起止时间、总时长与质量评分",
-    icon: "😴",
-    color: "#5E5CE6",
-    cadence: "daily",
-    displayZone: "timeline",
-    fieldType: "time_blocks",
-    fieldSchema: {
-      unit: "分钟",
-      qualityMax: 5,
-      allowMultiple: true,
-      label: "睡眠段",
+export function getStarterTemplates(locale: AppLocale): StarterTemplate[] {
+  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  return [
+    {
+      id: "sleep",
+      name: t("tpl_sleep_name"),
+      description: t("tpl_sleep_desc"),
+      icon: "😴",
+      color: "#5E5CE6",
+      cadence: "daily",
+      displayZone: "timeline",
+      fieldType: "time_blocks",
+      fieldSchema: {
+        unit: t("tpl_sleep_unit"),
+        qualityMax: 5,
+        allowMultiple: true,
+        label: t("tpl_sleep_label"),
+        sourceTemplate: "sleep",
+      },
+      defaultTime: null,
+      isRecurring: false,
     },
-    defaultTime: null,
-    isRecurring: false,
-  },
-  {
-    id: "allergy",
-    name: "过敏状况",
-    description: "症状程度、诱因标签与备注",
-    icon: "🤧",
-    color: "#FF9F0A",
-    cadence: "daily",
-    displayZone: "all_day",
-    fieldType: "rating",
-    fieldSchema: {
-      max: 5,
-      labels: ["无", "轻微", "中等", "明显", "严重"],
-      presetTags: ["鼻塞", "打喷嚏", "眼睛痒", "皮疹", "其他"],
+    {
+      id: "allergy",
+      name: t("tpl_allergy_name"),
+      description: t("tpl_allergy_desc"),
+      icon: "🤧",
+      color: "#FF9F0A",
+      cadence: "daily",
+      displayZone: "all_day",
+      fieldType: "rating",
+      fieldSchema: {
+        max: 5,
+        labels: [
+          t("tpl_allergy_none"),
+          t("tpl_allergy_mild"),
+          t("tpl_allergy_moderate"),
+          t("tpl_allergy_noticeable"),
+          t("tpl_allergy_severe"),
+        ],
+        presetTags: [
+          t("tpl_allergy_tag_nose"),
+          t("tpl_allergy_tag_sneeze"),
+          t("tpl_allergy_tag_eyes"),
+          t("tpl_allergy_tag_rash"),
+          t("tpl_allergy_tag_other"),
+        ],
+        sourceTemplate: "allergy",
+      },
+      defaultTime: null,
+      isRecurring: false,
     },
-    defaultTime: null,
-    isRecurring: false,
-  },
-  {
-    id: "mental",
-    name: "精神状态",
-    description: "精力、情绪、专注度复合评分",
-    icon: "🧠",
-    color: "#30D158",
-    cadence: "daily",
-    displayZone: "all_day",
-    fieldType: "composite",
-    fieldSchema: {
-      fields: [
-        { key: "energy", label: "精力", type: "rating", max: 5 },
-        { key: "mood", label: "情绪", type: "rating", max: 5 },
-        { key: "focus", label: "专注", type: "rating", max: 5 },
-      ],
+    {
+      id: "mental",
+      name: t("tpl_mental_name"),
+      description: t("tpl_mental_desc"),
+      icon: "🧠",
+      color: "#30D158",
+      cadence: "daily",
+      displayZone: "all_day",
+      fieldType: "composite",
+      fieldSchema: {
+        fields: [
+          { key: "energy", label: t("tpl_mental_energy"), type: "rating", max: 5 },
+          { key: "mood", label: t("tpl_mental_mood"), type: "rating", max: 5 },
+          { key: "focus", label: t("tpl_mental_focus"), type: "rating", max: 5 },
+        ],
+        sourceTemplate: "mental",
+      },
+      defaultTime: null,
+      isRecurring: false,
     },
-    defaultTime: null,
-    isRecurring: false,
-  },
-  {
-    id: "expense",
-    name: "日常开销",
-    description: "金额、分类标签与备注",
-    icon: "💰",
-    color: "#FF453A",
-    cadence: "daily",
-    displayZone: "all_day",
-    fieldType: "number",
-    fieldSchema: {
-      unit: "AUD",
-      presetTags: ["餐饮", "交通", "日用品", "娱乐", "其他"],
-      allowDecimals: true,
+    {
+      id: "expense",
+      name: t("tpl_expense_name"),
+      description: t("tpl_expense_desc"),
+      icon: "💰",
+      color: "#FF453A",
+      cadence: "daily",
+      displayZone: "all_day",
+      fieldType: "number",
+      fieldSchema: {
+        unit: "AUD",
+        presetTags: [
+          t("tpl_expense_food"),
+          t("tpl_expense_transit"),
+          t("tpl_expense_goods"),
+          t("tpl_expense_fun"),
+          t("tpl_expense_other"),
+        ],
+        allowDecimals: true,
+        sourceTemplate: "expense",
+      },
+      defaultTime: null,
+      isRecurring: false,
     },
-    defaultTime: null,
-    isRecurring: false,
-  },
-  {
-    id: "medication",
-    name: "定时打卡（服药）",
-    description: "时间轴勾选打卡，可标记重复",
-    icon: "💊",
-    color: "#0A84FF",
-    cadence: "daily",
-    displayZone: "timeline",
-    fieldType: "boolean_check",
-    fieldSchema: {
-      label: "已完成",
+    {
+      id: "medication",
+      name: t("tpl_med_name"),
+      description: t("tpl_med_desc"),
+      icon: "💊",
+      color: "#0A84FF",
+      cadence: "daily",
+      displayZone: "timeline",
+      fieldType: "boolean_check",
+      fieldSchema: {
+        label: t("tpl_med_label"),
+        sourceTemplate: "medication",
+      },
+      defaultTime: "21:00",
+      isRecurring: true,
     },
-    defaultTime: "21:00",
-    isRecurring: true,
-  },
-];
+  ];
+}
+
+/** @deprecated use getStarterTemplates(locale) */
+export const STARTER_TEMPLATES = getStarterTemplates("zh");

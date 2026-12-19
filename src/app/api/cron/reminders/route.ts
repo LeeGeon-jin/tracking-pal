@@ -10,6 +10,8 @@ import {
 } from "@/lib/db/schema";
 import { dbUnavailable, jsonError } from "@/lib/api/auth";
 import { periodKeyForCadence } from "@/lib/utils/date";
+import { isAppLocale, type AppLocale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/messages/catalog";
 
 export const runtime = "nodejs";
 
@@ -142,13 +144,15 @@ export async function GET(req: Request) {
       }
       if (pending === 0) continue;
 
-      const title = "长期追踪宝提醒";
+      const loc: AppLocale =
+        account.locale && isAppLocale(account.locale) ? account.locale : "en";
+      const title = translate(loc, "push_title");
       const bodyText =
         cadence === "daily"
-          ? `今日还有 ${pending} 个每日项目待记录`
+          ? translate(loc, "push_daily", { n: pending })
           : cadence === "weekly"
-            ? `本周还有 ${pending} 个每周项目待更新`
-            : `本月还有 ${pending} 个每月项目待更新`;
+            ? translate(loc, "push_weekly", { n: pending })
+            : translate(loc, "push_monthly", { n: pending });
 
       for (const sub of subs) {
         try {

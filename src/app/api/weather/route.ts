@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   }
 
   const days = await fetchWeatherRange(body.lat, body.lon, body.startDate, body.endDate);
-  const cityName = body.city || "当前位置";
+  const cityName = body.city || "Current location";
   const now = new Date().toISOString();
 
   const weather = days.map((d) => ({

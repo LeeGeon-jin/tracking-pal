@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/components/common/AppProvider";
+import { useI18n } from "@/components/common/I18nProvider";
 import { todayStr } from "@/lib/utils/date";
 import { cn } from "@/lib/utils/cn";
 
 export function FloatingNav() {
   const { account, setSelectedDate } = useApp();
+  const { t } = useI18n();
   const pathname = usePathname();
 
   return (
@@ -16,30 +18,30 @@ export function FloatingNav() {
         className="pill-btn floating-pill"
         onClick={() => setSelectedDate(todayStr(account?.timezone))}
       >
-        今天
+        {t("today")}
       </button>
       <div className="floating-pill flex items-center gap-1 px-1.5 py-1">
         <Link
           href="/items"
           className={cn("icon-btn", pathname.startsWith("/items") && "icon-btn-active")}
-          aria-label="项目"
-          title="项目"
+          aria-label={t("items")}
+          title={t("items")}
         >
           <ItemsIcon />
         </Link>
         <Link
           href="/reports"
           className={cn("icon-btn", pathname.startsWith("/reports") && "icon-btn-active")}
-          aria-label="报告"
-          title="报告"
+          aria-label={t("reports")}
+          title={t("reports")}
         >
           <InboxIcon />
         </Link>
         <Link
           href="/settings"
           className={cn("icon-btn", pathname.startsWith("/settings") && "icon-btn-active")}
-          aria-label="设置"
-          title="设置"
+          aria-label={t("settings")}
+          title={t("settings")}
         >
           <GearIcon />
         </Link>

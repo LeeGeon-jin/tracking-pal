@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/common/AppProvider";
+import { useI18n } from "@/components/common/I18nProvider";
 import { upsertEntry } from "@/lib/local/items";
 import { minutesBetween } from "@/lib/utils/date";
 import { useSpeech } from "@/hooks/useSpeech";
@@ -15,6 +16,7 @@ export function QuickAddSheet({
   onClose: () => void;
 }) {
   const { items, selectedDate, refresh, entries } = useApp();
+  const { t } = useI18n();
   const activeItems = items.filter((i) => !i.isArchived);
   const [itemId, setItemId] = useState(activeItems[0]?.id || "");
   const item = useMemo(
@@ -36,11 +38,8 @@ export function QuickAddSheet({
   const [quality, setQuality] = useState(4);
   const [composite, setComposite] = useState<Record<string, number>>({});
 
-  const speech = useSpeech((t, isFinal) => {
-    if (isFinal) setNote((prev) => (prev ? `${prev}${t}` : t));
-    else {
-      /* interim ignored for simplicity in note append mode */
-    }
+  const speech = useSpeech((text, isFinal) => {
+    if (isFinal) setNote((prev) => (prev ? `${prev}${text}` : text));
   });
 
   useEffect(() => {
@@ -128,19 +127,17 @@ export function QuickAddSheet({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="sheet sheet-tall" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">快速录入</h2>
+          <h2 className="text-lg font-semibold">{t("quick_add")}</h2>
           <button className="text-[var(--accent)]" onClick={onClose}>
-            关闭
+            {t("close")}
           </button>
         </div>
 
         {!activeItems.length ? (
-          <p className="text-sm text-[var(--text-secondary)]">
-            还没有追踪项目。请先到「项目」页启用模板或新建。
-          </p>
+          <p className="text-sm text-[var(--text-secondary)]">{t("no_items_hint")}</p>
         ) : (
           <>
-            <label className="label">项目</label>
+            <label className="label">{t("project")}</label>
             <select
               className="field mb-3"
               value={item?.id}
@@ -155,7 +152,7 @@ export function QuickAddSheet({
 
             {item?.fieldType === "rating" && (
               <div className="mb-3">
-                <label className="label">评分 {score}</label>
+                <label className="label">{t("score", { n: score })}</label>
                 <input
                   type="range"
                   min={1}
@@ -170,7 +167,8 @@ export function QuickAddSheet({
             {item?.fieldType === "number" && (
               <div className="mb-3">
                 <label className="label">
-                  数值 {item.fieldSchema.unit ? `(${String(item.fieldSchema.unit)})` : ""}
+                  {t("number_label")}
+                  {item.fieldSchema.unit ? ` (${String(item.fieldSchema.unit)})` : ""}
                 </label>
                 <input
                   className="field"
@@ -189,7 +187,7 @@ export function QuickAddSheet({
                     checked={checked}
                     onChange={(e) => setChecked(e.target.checked)}
                   />
-                  已完成
+                  {t("completed")}
                 </label>
                 <input
                   className="field w-28"
@@ -202,7 +200,7 @@ export function QuickAddSheet({
 
             {item?.fieldType === "text" && (
               <div className="mb-3">
-                <label className="label">内容</label>
+                <label className="label">{t("content")}</label>
                 <textarea
                   className="field min-h-20"
                   value={textValue}
@@ -213,7 +211,7 @@ export function QuickAddSheet({
 
             {item?.fieldType === "time_blocks" && (
               <div className="mb-3 space-y-2">
-                <label className="label">时间段</label>
+                <label className="label">{t("time_blocks")}</label>
                 {blocks.map((b, i) => (
                   <div key={i} className="flex gap-2 items-center">
                     <input
@@ -242,7 +240,7 @@ export function QuickAddSheet({
                         className="text-[var(--danger)]"
                         onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}
                       >
-                        删
+                        {t("delete")}
                       </button>
                     )}
                   </div>
@@ -251,9 +249,9 @@ export function QuickAddSheet({
                   className="text-sm text-[var(--accent)]"
                   onClick={() => setBlocks([...blocks, { start: "13:00", end: "14:00" }])}
                 >
-                  + 添加时段
+                  {t("add_block")}
                 </button>
-                <label className="label mt-2">质量 {quality}</label>
+                <label className="label mt-2">{t("quality", { n: quality })}</label>
                 <input
                   type="range"
                   min={1}
@@ -294,19 +292,19 @@ export function QuickAddSheet({
               item?.fieldType === "number") &&
               presetTags.length > 0 && (
                 <div className="mb-3">
-                  <label className="label">标签</label>
+                  <label className="label">{t("tags")}</label>
                   <div className="flex flex-wrap gap-2">
-                    {presetTags.map((t) => {
-                      const on = tags.includes(t);
+                    {presetTags.map((tag) => {
+                      const on = tags.includes(tag);
                       return (
                         <button
-                          key={t}
+                          key={tag}
                           className={`chip ${on ? "chip-on" : ""}`}
                           onClick={() =>
-                            setTags(on ? tags.filter((x) => x !== t) : [...tags, t])
+                            setTags(on ? tags.filter((x) => x !== tag) : [...tags, tag])
                           }
                         >
-                          {t}
+                          {tag}
                         </button>
                       );
                     })}
@@ -314,10 +312,10 @@ export function QuickAddSheet({
                 </div>
               )}
 
-            <label className="label">备注</label>
+            <label className="label">{t("note")}</label>
             <textarea
               className="field min-h-24 mb-2"
-              placeholder="打字或语音录入…"
+              placeholder={t("note_placeholder")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -332,12 +330,10 @@ export function QuickAddSheet({
                   }
                 }}
               >
-                {speech.listening ? "停止语音" : "🎤 语音录入"}
+                {speech.listening ? t("voice_stop") : t("voice_start")}
               </button>
               {speech.fallbackHint && (
-                <span className="text-xs text-[var(--text-secondary)]">
-                  当前浏览器不支持语音识别，请使用系统输入法麦克风听写。
-                </span>
+                <span className="text-xs text-[var(--text-secondary)]">{t("voice_fallback")}</span>
               )}
             </div>
 
@@ -346,7 +342,7 @@ export function QuickAddSheet({
               disabled={saving || !item}
               onClick={() => void save(speech.listening ? "voice" : "text")}
             >
-              {saving ? "保存中…" : "保存记录"}
+              {saving ? t("saving") : t("save_entry")}
             </button>
           </>
         )}

@@ -22,6 +22,7 @@ import type {
   ThemeMode,
 } from "@/lib/types";
 import { useTheme } from "./ThemeProvider";
+import { useI18n } from "./I18nProvider";
 
 interface AppCtx {
   ready: boolean;
@@ -42,6 +43,7 @@ const Ctx = createContext<AppCtx | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const { setTheme } = useTheme();
+  const { locale, setLocale, t } = useI18n();
   const [ready, setReady] = useState(false);
   const [account, setAccount] = useState<LocalAccount | null>(null);
   const [selectedDate, setSelectedDate] = useState(todayStr());
@@ -84,7 +86,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               await applyCitySelection(data.city);
             } else {
               await applyCitySelection({
-                name: "当前位置",
+                name: t("current_location"),
                 latitude: pos.coords.latitude,
                 longitude: pos.coords.longitude,
               });
@@ -103,7 +105,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         { timeout: 8000 },
       );
     });
-  }, [refresh]);
+  }, [refresh, t]);
+
+  useEffect(() => {
+    if (account?.locale && account.locale !== locale) {
+      setLocale(account.locale);
+    }
+  }, [account?.locale, locale, setLocale]);
 
   useEffect(() => {
     let cancelled = false;

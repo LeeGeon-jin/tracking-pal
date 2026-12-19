@@ -67,6 +67,15 @@ npm run db:migrate
 
 Vercel Hobby 的 Cron 为每日一次（见 `vercel.json`）。若需每 15 分钟检查，可用 cron-job.org / GitHub Actions 调用同一接口。
 
+## 多语言（i18n）
+
+支持与 CAMetric 一致的 **35** 种 UI 语言：`bg` `cs` `da` `de` `el` `en` `es` `et` `fi` `fil` `fr` `ga` `hr` `hu` `id` `it` `ja` `km` `ko` `lt` `lv` `ms` `mt` `nl` `pl` `pt` `ro` `ru` `sk` `sl` `sv` `th` `vi` `zh` `zh-TW`。
+
+- 首次打开按 `navigator.languages` 自动匹配（`zh-TW`/`zh-HK`/`zh-Hant` → `zh-TW`，其他 `zh*` → `zh`，不支持则回落 `en`）
+- 语言保存在 `localStorage` + IndexedDB `accounts.locale`，并与 Neon `accounts.locale` 同步
+- 在 `/settings` 可搜索并切换语言；Web Speech `recognition.lang` 随 UI 语言更新
+- 文案目录：`src/lib/i18n/messages/*.json`（可用 `node scripts/verify-i18n-keys.mjs` 校验键完整性）
+
 ## PWA
 
 - `public/manifest.webmanifest`

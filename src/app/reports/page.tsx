@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FloatingNav } from "@/components/calendar/FloatingNav";
 import { useApp } from "@/components/common/AppProvider";
+import { useI18n } from "@/components/common/I18nProvider";
 import {
   buildGlobalMarkdownReport,
   copyMarkdown,
@@ -17,6 +18,7 @@ import type { LocalDailyWeather, LocalTrackerEntry, LocalTrackerItem } from "@/l
 
 export default function ReportsPage() {
   const { ready, account } = useApp();
+  const { t, locale } = useI18n();
   const [items, setItems] = useState<LocalTrackerItem[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [start, setStart] = useState(lastNDays(30)[0]);
@@ -39,7 +41,6 @@ export default function ReportsPage() {
       const ents = await listEntriesInRange(start, end, selected);
       setEntries(ents);
       const dates = Array.from(new Set(ents.map((e) => e.entryDate)));
-      // also include full range days for weather overview
       const allDates = lastNDays(
         Math.max(
           1,
@@ -67,6 +68,7 @@ export default function ReportsPage() {
       items: picked,
       entries: entries.filter((e) => selected.includes(e.itemId)),
       weather,
+      locale,
     });
   }
 
@@ -74,38 +76,40 @@ export default function ReportsPage() {
     <div className="page-scroll safe-top" style={{ paddingBottom: 120 }}>
       <header className="cal-header">
         <Link href="/" className="pill-btn">
-          ← 日历
+          ← {t("calendar")}
         </Link>
         <div className="flex gap-2">
           <button
             className="pill-btn"
             onClick={async () => {
               await copyMarkdown(build());
-              setToast("已复制");
+              setToast(t("copied"));
               setTimeout(() => setToast(""), 2000);
             }}
           >
-            复制.md
+            {t("copy_md")}
           </button>
           <button
             className="pill-btn pill-accent"
-            onClick={() => downloadMarkdown(`追踪宝综合报告-${start}_${end}.md`, build())}
+            onClick={() =>
+              downloadMarkdown(`tracking-pal-report-${start}_${end}.md`, build())
+            }
           >
-            导出.md
+            {t("export_md")}
           </button>
         </div>
       </header>
 
       <div className="px-4">
-        <h1 className="page-title">综合报告</h1>
+        <h1 className="page-title">{t("reports_title")}</h1>
         <p className="page-sub">
           {account?.defaultCity ? `${account.defaultCity} · ` : ""}
-          选择范围与项目后一键导出
+          {t("reports_sub")}
         </p>
 
         <div className="grid grid-cols-2 gap-2 mb-4">
           <div>
-            <label className="label">开始</label>
+            <label className="label">{t("start")}</label>
             <input
               className="field"
               type="date"
@@ -114,7 +118,7 @@ export default function ReportsPage() {
             />
           </div>
           <div>
-            <label className="label">结束</label>
+            <label className="label">{t("end")}</label>
             <input
               className="field"
               type="date"
@@ -124,7 +128,7 @@ export default function ReportsPage() {
           </div>
         </div>
 
-        <h2 className="section-title">选择项目</h2>
+        <h2 className="section-title">{t("pick_items")}</h2>
         <div className="flex flex-wrap gap-2 mb-4">
           {items.map((i) => (
             <button
@@ -137,7 +141,7 @@ export default function ReportsPage() {
           ))}
         </div>
 
-        <h2 className="section-title">摘要总览</h2>
+        <h2 className="section-title">{t("summary_overview")}</h2>
         <div className="space-y-2 mb-6">
           {items
             .filter((i) => selected.includes(i.id))
@@ -147,22 +151,28 @@ export default function ReportsPage() {
                 entries.filter((e) => e.itemId === item.id),
                 "all",
               );
+              const line =
+                t("summary_line", {
+                  count: stats.count,
+                  coverage: stats.coverage,
+                  streak: stats.streak,
+                }) +
+                (stats.average != null
+                  ? t("summary_avg", { avg: stats.average.toFixed(1) })
+                  : "");
               return (
                 <div key={item.id} className="list-card">
                   <div>
                     <div className="font-medium">
                       {item.icon} {item.name}
                     </div>
-                    <div className="text-xs text-[var(--text-secondary)] mt-1">
-                      {stats.count} 次 · 覆盖 {stats.coverage}% · 连续 {stats.streak}
-                      {stats.average != null ? ` · 均值 ${stats.average.toFixed(1)}` : ""}
-                    </div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-1">{line}</div>
                   </div>
                 </div>
               );
             })}
           {!selected.length && (
-            <p className="text-sm text-[var(--text-secondary)]">请至少选择一个项目</p>
+            <p className="text-sm text-[var(--text-secondary)]">{t("pick_at_least_one")}</p>
           )}
         </div>
       </div>

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/components/common/I18nProvider";
 import { restoreAccountFromToken } from "@/lib/local/account";
 import { syncNow } from "@/lib/local/sync";
-
 export default function RecoverPage() {
+  const { t } = useI18n();
   const [code, setCode] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -17,16 +18,16 @@ export default function RecoverPage() {
 
   async function recover() {
     setBusy(true);
-    setStatus("正在恢复…");
+    setStatus(t("recovering"));
     try {
       await restoreAccountFromToken(code);
       await syncNow();
-      setStatus("恢复成功，正在进入日历…");
+      setStatus(t("recover_ok"));
       setTimeout(() => {
         window.location.href = "/";
       }, 600);
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "恢复失败");
+      setStatus(e instanceof Error ? e.message : t("recover_fail"));
     } finally {
       setBusy(false);
     }
@@ -35,15 +36,13 @@ export default function RecoverPage() {
   return (
     <div className="page-scroll safe-top px-4">
       <Link href="/" className="pill-btn mt-4 inline-flex">
-        ← 返回
+        ← {t("back")}
       </Link>
-      <h1 className="page-title mt-6">恢复账号</h1>
-      <p className="page-sub">
-        粘贴恢复码，或打开专属链接（/recover#token）。Token 只存在于浏览器，不会写入服务器日志。
-      </p>
+      <h1 className="page-title mt-6">{t("recover_title")}</h1>
+      <p className="page-sub">{t("recover_help")}</p>
       <textarea
         className="field min-h-28 mb-3"
-        placeholder="粘贴恢复码"
+        placeholder={t("recover_placeholder")}
         value={code}
         onChange={(e) => setCode(e.target.value)}
       />
@@ -52,7 +51,7 @@ export default function RecoverPage() {
         disabled={busy || !code.trim()}
         onClick={() => void recover()}
       >
-        {busy ? "处理中…" : "恢复并同步"}
+        {busy ? t("processing") : t("recover_action")}
       </button>
       {status && <p className="text-sm mt-3 text-[var(--text-secondary)]">{status}</p>}
     </div>

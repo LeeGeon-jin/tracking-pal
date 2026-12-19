@@ -1,31 +1,52 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FloatingNav } from "@/components/calendar/FloatingNav";
 import { useApp } from "@/components/common/AppProvider";
+import { useI18n } from "@/components/common/I18nProvider";
 import { useTheme } from "@/components/common/ThemeProvider";
 import { buildRecoveryUrl } from "@/lib/local/account";
 import { applyCitySelection } from "@/lib/local/weather-cache";
 import { syncNow } from "@/lib/local/sync";
+import { LOCALES, LOCALE_META, type AppLocale } from "@/lib/i18n/locales";
+import { weekdayLabels } from "@/lib/i18n/format";
 import type { ThemeMode } from "@/lib/types";
 
 export default function SettingsPage() {
   const { account, saveAccount, refresh, setCityPrompt } = useApp();
   const { theme, setTheme } = useTheme();
+  const { t, locale, setLocale } = useI18n();
   const [recoveryUrl, setRecoveryUrl] = useState("");
   const [toast, setToast] = useState("");
   const [cityQ, setCityQ] = useState("");
+  const [langQ, setLangQ] = useState("");
   const [cities, setCities] = useState<
     { name: string; latitude: number; longitude: number; label: string }[]
   >([]);
-  const [pushStatus, setPushStatus] = useState("未订阅");
+  const [pushStatus, setPushStatus] = useState("");
 
   const [dailyTime, setDailyTime] = useState("21:30");
   const [weeklyWeekday, setWeeklyWeekday] = useState(7);
   const [weeklyTime, setWeeklyTime] = useState("20:00");
   const [monthlyDay, setMonthlyDay] = useState(1);
   const [monthlyTime, setMonthlyTime] = useState("20:00");
+
+  const weekdays = useMemo(() => weekdayLabels(locale), [locale]);
+
+  const filteredLocales = useMemo(() => {
+    const q = langQ.trim().toLowerCase();
+    if (!q) return LOCALES;
+    return LOCALES.filter((code) => {
+      const meta = LOCALE_META[code];
+      return (
+        code.toLowerCase().includes(q) ||
+        meta.nativeName.toLowerCase().includes(q) ||
+        meta.englishName.toLowerCase().includes(q) ||
+        meta.intl.toLowerCase().includes(q)
+      );
+    });
+  }, [langQ]);
 
   useEffect(() => {
     if (!account) return;
@@ -37,9 +58,14 @@ export default function SettingsPage() {
     setMonthlyTime(account.reminderMonthlyRule?.time || "20:00");
   }, [account]);
 
-  async function changeTheme(t: ThemeMode) {
-    setTheme(t);
-    await saveAccount({ theme: t });
+  async function changeTheme(mode: ThemeMode) {
+    setTheme(mode);
+    await saveAccount({ theme: mode });
+  }
+
+  async function changeLanguage(code: AppLocale) {
+    setLocale(code);
+    await saveAccount({ locale: code });
   }
 
   async function saveReminders() {
@@ -48,25 +74,25 @@ export default function SettingsPage() {
       reminderWeeklyRule: { weekday: weeklyWeekday, time: weeklyTime },
       reminderMonthlyRule: { day: monthlyDay, time: monthlyTime },
     });
-    setToast("提醒已保存");
+    setToast(t("reminders_saved"));
     setTimeout(() => setToast(""), 2000);
   }
 
   async function subscribePush() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      setPushStatus("当前浏览器不支持 Web Push");
+      setPushStatus(t("push_unsupported"));
       return;
     }
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
-      setPushStatus("通知权限未授予");
+      setPushStatus(t("push_denied"));
       return;
     }
     const reg = await navigator.serviceWorker.ready;
     const keyRes = await fetch("/api/push/subscribe");
     const { publicKey } = (await keyRes.json()) as { publicKey: string | null };
     if (!publicKey) {
-      setPushStatus("未配置 VAPID 公钥");
+      setPushStatus(t("push_no_vapid"));
       return;
     }
     const sub = await reg.pushManager.subscribe({
@@ -86,18 +112,18 @@ export default function SettingsPage() {
         userAgent: navigator.userAgent,
       }),
     });
-    setPushStatus("已订阅推送");
+    setPushStatus(t("push_subscribed"));
   }
 
   function downloadIcs() {
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Tracking Pal//CN",
+      "PRODID:-//Tracking Pal//EN",
       "CALSCALE:GREGORIAN",
-      icsEvent("每日追踪提醒", dailyTime, "DAILY"),
-      icsEvent("每周追踪提醒", weeklyTime, "WEEKLY", weeklyWeekday),
-      icsEvent("每月追踪提醒", monthlyTime, "MONTHLY", undefined, monthlyDay),
+      icsEvent(t("ics_daily"), dailyTime, "DAILY"),
+      icsEvent(t("ics_weekly"), weeklyTime, "WEEKLY", weeklyWeekday),
+      icsEvent(t("ics_monthly"), monthlyTime, "MONTHLY", undefined, monthlyDay),
       "END:VCALENDAR",
     ];
     const blob = new Blob([lines.filter(Boolean).join("\r\n")], {
@@ -115,52 +141,80 @@ export default function SettingsPage() {
     <div className="page-scroll safe-top" style={{ paddingBottom: 120 }}>
       <header className="cal-header">
         <Link href="/" className="pill-btn">
-          ← 日历
+          ← {t("calendar")}
         </Link>
         <button
           className="pill-btn"
           onClick={async () => {
             const ok = await syncNow();
-            setToast(ok ? "同步完成" : "离线或未配置数据库，已保留本地");
+            setToast(ok ? t("sync_ok") : t("sync_offline"));
             setTimeout(() => setToast(""), 2500);
             await refresh();
           }}
         >
-          立即同步
+          {t("sync_now")}
         </button>
       </header>
 
       <div className="px-4 space-y-6">
         <div>
-          <h1 className="page-title">设置</h1>
-          <p className="page-sub">长期追踪宝 · Tracking Pal</p>
+          <h1 className="page-title">{t("settings_title")}</h1>
+          <p className="page-sub">{t("brand_full")}</p>
         </div>
 
         <section>
-          <h2 className="section-title">主题</h2>
+          <h2 className="section-title">{t("theme")}</h2>
           <div className="flex gap-2">
             {(
               [
-                ["system", "跟随系统"],
-                ["light", "浅色"],
-                ["dark", "深色"],
+                ["system", "theme_system"],
+                ["light", "theme_light"],
+                ["dark", "theme_dark"],
               ] as const
-            ).map(([v, label]) => (
+            ).map(([v, labelKey]) => (
               <button
                 key={v}
                 className={`chip ${theme === v ? "chip-on" : ""}`}
                 onClick={() => void changeTheme(v)}
               >
-                {label}
+                {t(labelKey)}
               </button>
             ))}
           </div>
         </section>
 
         <section>
-          <h2 className="section-title">默认城市</h2>
+          <h2 className="section-title">{t("language")}</h2>
+          <input
+            className="field mb-2"
+            placeholder={t("language_search")}
+            value={langQ}
+            onChange={(e) => setLangQ(e.target.value)}
+          />
+          <div
+            className="flex flex-wrap gap-2 max-h-48 overflow-y-auto"
+            role="listbox"
+            aria-label={t("language")}
+          >
+            {filteredLocales.map((code) => (
+              <button
+                key={code}
+                type="button"
+                role="option"
+                aria-selected={locale === code}
+                className={`chip ${locale === code ? "chip-on" : ""}`}
+                onClick={() => void changeLanguage(code)}
+              >
+                {LOCALE_META[code].nativeName}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="section-title">{t("default_city")}</h2>
           <p className="text-sm text-[var(--text-secondary)] mb-2">
-            当前：{account?.defaultCity || "未设置"}
+            {t("current_city", { city: account?.defaultCity || t("not_set") })}
             {account?.defaultLat != null
               ? ` (${account.defaultLat.toFixed(2)}, ${account.defaultLon?.toFixed(2)})`
               : ""}
@@ -168,7 +222,7 @@ export default function SettingsPage() {
           <div className="flex gap-2 mb-2">
             <input
               className="field flex-1"
-              placeholder="搜索城市"
+              placeholder={t("search_city")}
               value={cityQ}
               onChange={(e) => setCityQ(e.target.value)}
             />
@@ -180,7 +234,7 @@ export default function SettingsPage() {
                 setCities(data.cities || []);
               }}
             >
-              搜索
+              {t("search")}
             </button>
           </div>
           <div className="space-y-2 mb-2">
@@ -192,7 +246,7 @@ export default function SettingsPage() {
                   await applyCitySelection(c);
                   await refresh();
                   setCities([]);
-                  setToast("城市已更新");
+                  setToast(t("city_updated"));
                   setTimeout(() => setToast(""), 2000);
                 }}
               >
@@ -201,32 +255,33 @@ export default function SettingsPage() {
             ))}
           </div>
           <button className="text-sm text-[var(--accent)]" onClick={() => setCityPrompt(true)}>
-            打开城市设置向导
+            {t("open_city_wizard")}
           </button>
         </section>
 
         <section>
-          <h2 className="section-title">分周期提醒</h2>
+          <h2 className="section-title">{t("reminders")}</h2>
           <p className="text-xs text-[var(--text-secondary)] mb-3">
-            按时区 {account?.timezone || "本地"} 触发；PWA 推送需配置 VAPID，并可下载 .ics 兜底。
+            {t("reminders_help", { tz: account?.timezone || t("local_tz") })}
           </p>
-          <label className="label">每日提醒时间</label>
+          <label className="label">{t("daily_reminder")}</label>
           <input
             className="field mb-2"
             type="time"
             value={dailyTime}
             onChange={(e) => setDailyTime(e.target.value)}
           />
-          <label className="label">每周提醒</label>
+          <label className="label">{t("weekly_reminder")}</label>
           <div className="flex gap-2 mb-2">
             <select
               className="field"
               value={weeklyWeekday}
               onChange={(e) => setWeeklyWeekday(Number(e.target.value))}
             >
-              {["一", "二", "三", "四", "五", "六", "日"].map((d, i) => (
+              {weekdays.map((d, i) => (
                 <option key={d} value={i + 1}>
-                  周{d}
+                  {t("weekday_prefix")}
+                  {d}
                 </option>
               ))}
             </select>
@@ -237,7 +292,7 @@ export default function SettingsPage() {
               onChange={(e) => setWeeklyTime(e.target.value)}
             />
           </div>
-          <label className="label">每月提醒</label>
+          <label className="label">{t("monthly_reminder")}</label>
           <div className="flex gap-2 mb-3">
             <input
               className="field"
@@ -256,23 +311,23 @@ export default function SettingsPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button className="pill-btn pill-accent" onClick={() => void saveReminders()}>
-              保存提醒
+              {t("save_reminders")}
             </button>
             <button className="pill-btn" onClick={() => void subscribePush()}>
-              开启推送
+              {t("enable_push")}
             </button>
             <button className="pill-btn" onClick={downloadIcs}>
-              下载 .ics
+              {t("download_ics")}
             </button>
           </div>
-          <p className="text-xs text-[var(--text-secondary)] mt-2">{pushStatus}</p>
+          <p className="text-xs text-[var(--text-secondary)] mt-2">
+            {pushStatus || t("push_none")}
+          </p>
         </section>
 
         <section>
-          <h2 className="section-title">永久账号与恢复</h2>
-          <p className="text-xs text-[var(--text-secondary)] mb-2">
-            Token 仅保存在本机。恢复链接使用 URL #hash，不会进入服务器访问日志。
-          </p>
+          <h2 className="section-title">{t("account_recovery")}</h2>
+          <p className="text-xs text-[var(--text-secondary)] mb-2">{t("account_recovery_help")}</p>
           <div className="list-card" style={{ flexDirection: "column", alignItems: "stretch" }}>
             <div className="text-xs break-all text-[var(--text-secondary)]">{recoveryUrl}</div>
             <div className="flex gap-2 mt-2">
@@ -280,27 +335,27 @@ export default function SettingsPage() {
                 className="pill-btn flex-1 justify-center"
                 onClick={async () => {
                   await navigator.clipboard.writeText(recoveryUrl);
-                  setToast("恢复链接已复制");
+                  setToast(t("link_copied"));
                   setTimeout(() => setToast(""), 2000);
                 }}
               >
-                复制链接
+                {t("copy_link")}
               </button>
               <button
                 className="pill-btn flex-1 justify-center"
                 onClick={async () => {
                   if (!account) return;
                   await navigator.clipboard.writeText(account.token);
-                  setToast("恢复码已复制");
+                  setToast(t("code_copied"));
                   setTimeout(() => setToast(""), 2000);
                 }}
               >
-                复制恢复码
+                {t("copy_code")}
               </button>
             </div>
           </div>
           <Link href="/recover" className="text-sm text-[var(--accent)] inline-block mt-2">
-            打开恢复页 →
+            {t("open_recover")}
           </Link>
         </section>
       </div>

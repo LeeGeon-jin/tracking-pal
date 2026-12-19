@@ -17,6 +17,7 @@ export async function POST(req: Request) {
     accountId?: string;
     timezone?: string;
     theme?: string;
+    locale?: string;
     defaultCity?: string | null;
     defaultLat?: number | null;
     defaultLon?: number | null;
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
       accountId: a.id,
       timezone: a.timezone,
       theme: a.theme,
+      locale: a.locale || "en",
       defaultCity: a.defaultCity,
       defaultLat: a.defaultLat,
       defaultLon: a.defaultLon,
@@ -62,6 +64,7 @@ export async function POST(req: Request) {
       tokenHash,
       timezone: body.timezone || "UTC",
       theme: body.theme || "system",
+      locale: body.locale || "en",
       defaultCity: body.defaultCity ?? null,
       defaultLat: body.defaultLat ?? null,
       defaultLon: body.defaultLon ?? null,
@@ -78,6 +81,7 @@ export async function POST(req: Request) {
     accountId: a.id,
     timezone: a.timezone,
     theme: a.theme,
+    locale: a.locale || "en",
     defaultCity: a.defaultCity,
     defaultLat: a.defaultLat,
     defaultLon: a.defaultLon,

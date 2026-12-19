@@ -60,7 +60,7 @@ export async function reverseGeocode(lat: number, lon: number): Promise<GeoCity 
       principalSubdivision?: string;
       countryName?: string;
     };
-    const name = data.city || data.locality || data.principalSubdivision || "当前位置";
+    const name = data.city || data.locality || data.principalSubdivision || "Current location";
     return {
       name,
       country: data.countryName || "",
@@ -71,7 +71,7 @@ export async function reverseGeocode(lat: number, lon: number): Promise<GeoCity 
     };
   } catch {
     return {
-      name: "当前位置",
+      name: "Current location",
       country: "",
       latitude: lat,
       longitude: lon,

@@ -13,7 +13,7 @@ import {
   startOfWeek,
   subDays,
 } from "date-fns";
-import { zhCN } from "date-fns/locale";
+import { enUS } from "date-fns/locale";
 
 export type DateStr = string; // YYYY-MM-DD
 
@@ -87,11 +87,11 @@ export function shiftMonth(anchor: DateStr, delta: number): DateStr {
 
 export function formatSelectedDate(dateStr: DateStr): string {
   const d = parseDateStr(dateStr);
-  return format(d, "yyyy年 M月 d日 - EEEE", { locale: zhCN });
+  return format(d, "MMMM d, yyyy - EEEE", { locale: enUS });
 }
 
 export function formatMonthLabel(dateStr: DateStr): string {
-  return format(parseDateStr(dateStr), "M月", { locale: zhCN });
+  return format(parseDateStr(dateStr), "MMMM", { locale: enUS });
 }
 
 export function weekdayChar(d: Date): string {

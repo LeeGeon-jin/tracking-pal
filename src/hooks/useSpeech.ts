@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useI18n } from "@/components/common/I18nProvider";
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -8,7 +9,11 @@ type SpeechRecognitionLike = {
   interimResults: boolean;
   start: () => void;
   stop: () => void;
-  onresult: ((ev: { results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> }) => void) | null;
+  onresult:
+    | ((ev: {
+        results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }>;
+      }) => void)
+    | null;
   onerror: ((ev: { error: string }) => void) | null;
   onend: (() => void) | null;
 };
@@ -23,6 +28,7 @@ function getRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
 }
 
 export function useSpeech(onText: (text: string, final: boolean) => void) {
+  const { speechLang } = useI18n();
   const [supported, setSupported] = useState(false);
   const [listening, setListening] = useState(false);
   const [fallbackHint, setFallbackHint] = useState(false);
@@ -51,7 +57,7 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
     }
     try {
       const rec = new Ctor();
-      rec.lang = "zh-CN";
+      rec.lang = speechLang;
       rec.continuous = true;
       rec.interimResults = true;
       rec.onresult = (ev) => {
@@ -79,7 +85,7 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
       setFallbackHint(true);
       return false;
     }
-  }, []);
+  }, [speechLang]);
 
   return { supported, listening, fallbackHint, start, stop, setFallbackHint };
 }

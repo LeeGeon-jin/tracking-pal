@@ -1,4 +1,7 @@
+import type { AppLocale } from "@/lib/i18n/locales";
+
 export type ThemeMode = "system" | "light" | "dark";
+export type { AppLocale };
 export type Cadence = "daily" | "weekly" | "monthly";
 export type DisplayZone = "all_day" | "timeline";
 export type FieldType =
@@ -26,6 +29,7 @@ export interface LocalAccount {
   token: string;
   timezone: string;
   theme: ThemeMode;
+  locale: AppLocale;
   defaultCity: string | null;
   defaultLat: number | null;
   defaultLon: number | null;

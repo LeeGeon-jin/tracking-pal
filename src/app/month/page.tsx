@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useApp } from "@/components/common/AppProvider";
+import { useI18n } from "@/components/common/I18nProvider";
 import { FloatingNav } from "@/components/calendar/FloatingNav";
 import {
   formatMonthLabel,
+  weekdayChar,
+  weekdayLabels,
+} from "@/lib/i18n/format";
+import {
   getMonthGrid,
   isToday,
   sameMonth,
   shiftMonth,
   toDateStr,
-  weekdayChar,
   parseDateStr,
 } from "@/lib/utils/date";
 import { listEntriesInRange } from "@/lib/local/items";
@@ -20,10 +24,12 @@ import { cn } from "@/lib/utils/cn";
 
 export default function MonthPage() {
   const { selectedDate, setSelectedDate, ready } = useApp();
+  const { t, locale } = useI18n();
   const [anchor, setAnchor] = useState(selectedDate);
   const [marked, setMarked] = useState<Set<string>>(new Set());
   const days = useMemo(() => getMonthGrid(anchor), [anchor]);
   const monthDate = parseDateStr(anchor);
+  const weekdays = useMemo(() => weekdayLabels(locale), [locale]);
 
   useEffect(() => {
     setAnchor(selectedDate);
@@ -43,13 +49,13 @@ export default function MonthPage() {
     <div className="page-scroll safe-top">
       <header className="cal-header">
         <Link href="/" className="pill-btn">
-          ← 周视图
+          ← {t("week_view")}
         </Link>
         <div className="flex items-center gap-2">
           <button className="icon-btn" onClick={() => setAnchor(shiftMonth(anchor, -1))}>
             ‹
           </button>
-          <span className="font-semibold">{formatMonthLabel(anchor)}</span>
+          <span className="font-semibold">{formatMonthLabel(anchor, locale)}</span>
           <button className="icon-btn" onClick={() => setAnchor(shiftMonth(anchor, 1))}>
             ›
           </button>
@@ -57,7 +63,7 @@ export default function MonthPage() {
       </header>
 
       <div className="month-grid px-3">
-        {["一", "二", "三", "四", "五", "六", "日"].map((d) => (
+        {weekdays.map((d) => (
           <div key={d} className="month-weekday">
             {d}
           </div>
@@ -83,7 +89,7 @@ export default function MonthPage() {
             >
               <span>{d.getDate()}</span>
               {marked.has(key) ? <span className="month-dot" /> : null}
-              <span className="sr-only">{weekdayChar(d)}</span>
+              <span className="sr-only">{weekdayChar(d, locale)}</span>
             </button>
           );
         })}

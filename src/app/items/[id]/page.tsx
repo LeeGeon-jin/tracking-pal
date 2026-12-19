@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import { FloatingNav } from "@/components/calendar/FloatingNav";
 import { useApp } from "@/components/common/AppProvider";
+import { useI18n } from "@/components/common/I18nProvider";
 import {
   analyzeItem,
   correlateWithWeather,
@@ -27,17 +28,19 @@ import {
 import { getItem, listEntriesForItem, upsertEntry } from "@/lib/local/items";
 import { listWeatherForDates } from "@/lib/local/weather-cache";
 import type { LocalDailyWeather, LocalTrackerEntry, LocalTrackerItem } from "@/lib/types";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 
-const RANGES: { key: RangeKey; label: string }[] = [
-  { key: "7d", label: "7天" },
-  { key: "30d", label: "30天" },
-  { key: "90d", label: "90天" },
-  { key: "all", label: "全部" },
+const RANGE_KEYS: { key: RangeKey; labelKey: MessageKey }[] = [
+  { key: "7d", labelKey: "range_7d" },
+  { key: "30d", labelKey: "range_30d" },
+  { key: "90d", labelKey: "range_90d" },
+  { key: "all", labelKey: "range_all" },
 ];
 
 export default function ItemDetailPage() {
   const params = useParams<{ id: string }>();
   const { ready, refresh } = useApp();
+  const { t, locale } = useI18n();
   const [item, setItem] = useState<LocalTrackerItem | null>(null);
   const [entries, setEntries] = useState<LocalTrackerEntry[]>([]);
   const [weather, setWeather] = useState<LocalDailyWeather[]>([]);
@@ -68,29 +71,29 @@ export default function ItemDetailPage() {
     [stats, weather],
   );
 
-  if (!ready) return <div className="page-loading">加载中…</div>;
+  if (!ready) return <div className="page-loading">{t("loading_local")}</div>;
   if (!item) {
     return (
       <div className="page-scroll safe-top px-4">
         <Link href="/items" className="pill-btn">
-          ← 返回
+          ← {t("back")}
         </Link>
-        <p className="mt-6 text-[var(--text-secondary)]">未找到该项目</p>
+        <p className="mt-6 text-[var(--text-secondary)]">{t("item_not_found")}</p>
       </div>
     );
   }
 
   async function exportMd() {
     if (!item || !stats) return;
-    const md = buildItemMarkdownReport({ item, entries, weather, range });
-    downloadMarkdown(`${item.name}-报告.md`, md);
+    const md = buildItemMarkdownReport({ item, entries, weather, range, locale });
+    downloadMarkdown(`${item.name}-report.md`, md);
   }
 
   async function copyMd() {
     if (!item) return;
-    const md = buildItemMarkdownReport({ item, entries, weather, range });
+    const md = buildItemMarkdownReport({ item, entries, weather, range, locale });
     await copyMarkdown(md);
-    setToast("已复制到剪贴板");
+    setToast(t("copied_clipboard"));
     setTimeout(() => setToast(""), 2000);
   }
 
@@ -98,14 +101,14 @@ export default function ItemDetailPage() {
     <div className="page-scroll safe-top" style={{ paddingBottom: 120 }}>
       <header className="cal-header">
         <Link href="/items" className="pill-btn">
-          ← 项目
+          ← {t("items")}
         </Link>
         <div className="flex gap-2">
           <button className="pill-btn" onClick={() => void copyMd()}>
-            复制.md
+            {t("copy_md")}
           </button>
           <button className="pill-btn pill-accent" onClick={() => void exportMd()}>
-            导出.md
+            {t("export_md")}
           </button>
         </div>
       </header>
@@ -114,16 +117,16 @@ export default function ItemDetailPage() {
         <h1 className="page-title">
           <span style={{ color: item.color }}>{item.icon}</span> {item.name}
         </h1>
-        <p className="page-sub">实时分析 · 历史记录 · 单项目报告</p>
+        <p className="page-sub">{t("realtime_analytics")}</p>
 
         <div className="flex gap-2 mb-4 overflow-x-auto">
-          {RANGES.map((r) => (
+          {RANGE_KEYS.map((r) => (
             <button
               key={r.key}
               className={`chip ${range === r.key ? "chip-on" : ""}`}
               onClick={() => setRange(r.key)}
             >
-              {r.label}
+              {t(r.labelKey)}
             </button>
           ))}
         </div>
@@ -131,19 +134,19 @@ export default function ItemDetailPage() {
         {stats && (
           <div className="stats-grid mb-4">
             <div className="stat-card">
-              <div className="stat-label">记录</div>
+              <div className="stat-label">{t("stat_count")}</div>
               <div className="stat-value">{stats.count}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">覆盖率</div>
+              <div className="stat-label">{t("stat_coverage")}</div>
               <div className="stat-value">{stats.coverage}%</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">连续</div>
+              <div className="stat-label">{t("stat_streak")}</div>
               <div className="stat-value">{stats.streak}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">{stats.total != null ? "累计" : "均值"}</div>
+              <div className="stat-label">{stats.total != null ? t("stat_total") : t("stat_avg")}</div>
               <div className="stat-value">
                 {stats.total != null
                   ? Math.round(stats.total)
@@ -156,7 +159,7 @@ export default function ItemDetailPage() {
         )}
 
         <section className="mb-6">
-          <h2 className="section-title">趋势</h2>
+          <h2 className="section-title">{t("trend")}</h2>
           <div className="chart-card">
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={correlated}>
@@ -184,7 +187,7 @@ export default function ItemDetailPage() {
         </section>
 
         <section className="mb-6">
-          <h2 className="section-title">天气对照</h2>
+          <h2 className="section-title">{t("weather_compare")}</h2>
           <div className="chart-card">
             <ResponsiveContainer width="100%" height={200}>
               <LineChart data={correlated}>
@@ -198,15 +201,29 @@ export default function ItemDetailPage() {
                     borderRadius: 12,
                   }}
                 />
-                <Line type="monotone" dataKey="tempAvg" name="均温°C" stroke="#FF9F0A" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="humidityAvg" name="湿度%" stroke="#64D2FF" strokeWidth={2} dot={false} />
+                <Line
+                  type="monotone"
+                  dataKey="tempAvg"
+                  name={t("temp_avg")}
+                  stroke="#FF9F0A"
+                  strokeWidth={2}
+                  dot={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="humidityAvg"
+                  name={t("humidity")}
+                  stroke="#64D2FF"
+                  strokeWidth={2}
+                  dot={false}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </section>
 
         <section className="mb-6">
-          <h2 className="section-title">历史记录</h2>
+          <h2 className="section-title">{t("history")}</h2>
           <div className="space-y-2">
             {entries.map((e) => (
               <div key={e.id} className="list-card" style={{ flexDirection: "column", alignItems: "stretch" }}>
@@ -219,7 +236,7 @@ export default function ItemDetailPage() {
                       setEditNote(e.note || "");
                     }}
                   >
-                    编辑备注
+                    {t("edit_note")}
                   </button>
                 </div>
                 <div className="text-sm text-[var(--text-secondary)] mt-1 break-all">
@@ -229,7 +246,7 @@ export default function ItemDetailPage() {
               </div>
             ))}
             {!entries.length && (
-              <p className="text-sm text-[var(--text-secondary)]">暂无记录</p>
+              <p className="text-sm text-[var(--text-secondary)]">{t("no_history")}</p>
             )}
           </div>
         </section>
@@ -238,7 +255,7 @@ export default function ItemDetailPage() {
       {editId && (
         <div className="modal-backdrop" onClick={() => setEditId(null)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold mb-3">编辑备注</h2>
+            <h2 className="text-lg font-semibold mb-3">{t("edit_note")}</h2>
             <textarea
               className="field min-h-24 mb-3"
               value={editNote}
@@ -262,7 +279,7 @@ export default function ItemDetailPage() {
                 await refresh();
               }}
             >
-              保存
+              {t("save")}
             </button>
           </div>
         </div>

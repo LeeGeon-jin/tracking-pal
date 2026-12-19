@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/common/AppProvider";
+import { useI18n } from "@/components/common/I18nProvider";
 import { isToday, nowTimeStr, timeToMinutes } from "@/lib/utils/date";
 import { toggleBooleanCheck } from "@/lib/local/items";
 import type { LocalTrackerEntry, LocalTrackerItem } from "@/lib/types";
@@ -11,6 +12,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 export function Timeline() {
   const { selectedDate, items, entries, account, refresh } = useApp();
+  const { t } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(nowTimeStr(account?.timezone));
 
@@ -133,7 +135,7 @@ export function Timeline() {
                   className={`check-circle ${checked ? "checked" : ""}`}
                   style={{ borderColor: b.item.color }}
                   onClick={() => void onToggle(b.item)}
-                  aria-label="勾选"
+                  aria-label={t("check")}
                 />
               ) : (
                 <span className="block-dot" style={{ background: b.item.color }} />

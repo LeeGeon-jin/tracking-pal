@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FloatingNav } from "@/components/calendar/FloatingNav";
 import { useApp } from "@/components/common/AppProvider";
-import { STARTER_TEMPLATES } from "@/lib/templates/starters";
+import { useI18n } from "@/components/common/I18nProvider";
+import { getStarterTemplates } from "@/lib/templates/starters";
 import {
   archiveItem,
   enableTemplate,
@@ -12,19 +13,31 @@ import {
   upsertItem,
 } from "@/lib/local/items";
 import type { Cadence, DisplayZone, FieldType, LocalTrackerItem } from "@/lib/types";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 
-const FIELD_TYPES: { value: FieldType; label: string }[] = [
-  { value: "time_blocks", label: "时间段" },
-  { value: "number", label: "数值" },
-  { value: "rating", label: "评分" },
-  { value: "boolean_check", label: "勾选打卡" },
-  { value: "tags", label: "标签" },
-  { value: "text", label: "文本" },
-  { value: "composite", label: "复合" },
+const FIELD_TYPES: FieldType[] = [
+  "time_blocks",
+  "number",
+  "rating",
+  "boolean_check",
+  "tags",
+  "text",
+  "composite",
 ];
+
+const FIELD_TYPE_KEYS: Record<FieldType, MessageKey> = {
+  time_blocks: "field_time_blocks",
+  number: "field_number",
+  rating: "field_rating",
+  boolean_check: "field_boolean_check",
+  tags: "field_tags",
+  text: "field_text",
+  composite: "field_composite",
+};
 
 export default function ItemsPage() {
   const { ready, refresh } = useApp();
+  const { t, locale } = useI18n();
   const [items, setItems] = useState<LocalTrackerItem[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<LocalTrackerItem | null>(null);
@@ -38,6 +51,8 @@ export default function ItemsPage() {
     defaultTime: "",
     isRecurring: false,
   });
+
+  const starters = useMemo(() => getStarterTemplates(locale), [locale]);
 
   async function load() {
     setItems(await listItems(true));
@@ -87,7 +102,7 @@ export default function ItemsPage() {
       cadence: form.cadence,
       displayZone: form.displayZone,
       fieldType: form.fieldType,
-      fieldSchema: editing?.fieldSchema || defaultSchema(form.fieldType),
+      fieldSchema: editing?.fieldSchema || defaultSchema(form.fieldType, t),
       defaultTime: form.defaultTime || null,
       isRecurring: form.isRecurring,
       isArchived: editing?.isArchived || false,
@@ -97,23 +112,33 @@ export default function ItemsPage() {
     await refresh();
   }
 
+  function cadenceLabel(c: Cadence) {
+    return c === "daily" ? t("cadence_daily") : c === "weekly" ? t("cadence_weekly") : t("cadence_monthly");
+  }
+  function zoneLabel(z: DisplayZone) {
+    return z === "all_day" ? t("zone_all_day") : t("zone_timeline");
+  }
+  function fieldLabel(f: FieldType) {
+    return t(FIELD_TYPE_KEYS[f]);
+  }
+
   return (
     <div className="page-scroll safe-top" style={{ paddingBottom: 120 }}>
       <header className="cal-header">
         <Link href="/" className="pill-btn">
-          ← 日历
+          ← {t("calendar")}
         </Link>
         <button className="pill-btn pill-accent" onClick={openCreate}>
-          + 新建
+          {t("create_new")}
         </button>
       </header>
 
       <div className="px-4">
-        <h1 className="page-title">项目 Items</h1>
-        <p className="page-sub">管理全部自定义追踪项与可选示例模板</p>
+        <h1 className="page-title">{t("items_title")}</h1>
+        <p className="page-sub">{t("items_sub")}</p>
 
         <section className="mb-6">
-          <h2 className="section-title">我的项目</h2>
+          <h2 className="section-title">{t("my_items")}</h2>
           <div className="space-y-2">
             {items.filter((i) => !i.isArchived).map((item) => (
               <div key={item.id} className="list-card">
@@ -135,7 +160,7 @@ export default function ItemsPage() {
                 </Link>
                 <div className="flex gap-2 shrink-0">
                   <button className="text-sm text-[var(--accent)]" onClick={() => openEdit(item)}>
-                    编辑
+                    {t("edit")}
                   </button>
                   <button
                     className="text-sm text-[var(--text-secondary)]"
@@ -145,40 +170,38 @@ export default function ItemsPage() {
                       await refresh();
                     }}
                   >
-                    归档
+                    {t("archive")}
                   </button>
                 </div>
               </div>
             ))}
             {!items.filter((i) => !i.isArchived).length && (
-              <p className="text-sm text-[var(--text-secondary)]">暂无项目，可启用下方模板。</p>
+              <p className="text-sm text-[var(--text-secondary)]">{t("no_items")}</p>
             )}
           </div>
         </section>
 
         <section className="mb-6">
-          <h2 className="section-title">可选示例模板</h2>
-          <p className="text-xs text-[var(--text-secondary)] mb-3">
-            仅供参考，可启用后自由修改，也可完全忽略。
-          </p>
+          <h2 className="section-title">{t("templates_title")}</h2>
+          <p className="text-xs text-[var(--text-secondary)] mb-3">{t("templates_desc")}</p>
           <div className="space-y-2">
-            {STARTER_TEMPLATES.map((t) => (
-              <div key={t.id} className="list-card">
+            {starters.map((tpl) => (
+              <div key={tpl.id} className="list-card">
                 <div className="flex-1">
                   <div className="font-medium">
-                    {t.icon} {t.name}
+                    {tpl.icon} {tpl.name}
                   </div>
-                  <div className="text-xs text-[var(--text-secondary)] mt-1">{t.description}</div>
+                  <div className="text-xs text-[var(--text-secondary)] mt-1">{tpl.description}</div>
                 </div>
                 <button
                   className="pill-btn pill-accent shrink-0"
                   onClick={async () => {
-                    await enableTemplate(t);
+                    await enableTemplate(tpl);
                     await load();
                     await refresh();
                   }}
                 >
-                  启用
+                  {t("enable")}
                 </button>
               </div>
             ))}
@@ -187,7 +210,7 @@ export default function ItemsPage() {
 
         {items.some((i) => i.isArchived) && (
           <section className="mb-6">
-            <h2 className="section-title">已归档</h2>
+            <h2 className="section-title">{t("archived")}</h2>
             {items
               .filter((i) => i.isArchived)
               .map((item) => (
@@ -203,7 +226,7 @@ export default function ItemsPage() {
                       await refresh();
                     }}
                   >
-                    恢复
+                    {t("restore")}
                   </button>
                 </div>
               ))}
@@ -214,8 +237,10 @@ export default function ItemsPage() {
       {showForm && (
         <div className="modal-backdrop" onClick={() => setShowForm(false)}>
           <div className="sheet sheet-tall" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold mb-3">{editing ? "编辑项目" : "新建项目"}</h2>
-            <label className="label">名称</label>
+            <h2 className="text-lg font-semibold mb-3">
+              {editing ? t("edit_item") : t("new_item")}
+            </h2>
+            <label className="label">{t("name")}</label>
             <input
               className="field mb-2"
               value={form.name}
@@ -223,7 +248,7 @@ export default function ItemsPage() {
             />
             <div className="grid grid-cols-2 gap-2 mb-2">
               <div>
-                <label className="label">图标</label>
+                <label className="label">{t("icon")}</label>
                 <input
                   className="field"
                   value={form.icon}
@@ -231,7 +256,7 @@ export default function ItemsPage() {
                 />
               </div>
               <div>
-                <label className="label">颜色</label>
+                <label className="label">{t("color")}</label>
                 <input
                   className="field"
                   type="color"
@@ -240,38 +265,38 @@ export default function ItemsPage() {
                 />
               </div>
             </div>
-            <label className="label">周期</label>
+            <label className="label">{t("cadence")}</label>
             <select
               className="field mb-2"
               value={form.cadence}
               onChange={(e) => setForm({ ...form, cadence: e.target.value as Cadence })}
             >
-              <option value="daily">每日</option>
-              <option value="weekly">每周</option>
-              <option value="monthly">每月</option>
+              <option value="daily">{t("cadence_daily")}</option>
+              <option value="weekly">{t("cadence_weekly")}</option>
+              <option value="monthly">{t("cadence_monthly")}</option>
             </select>
-            <label className="label">展示位置</label>
+            <label className="label">{t("display_zone")}</label>
             <select
               className="field mb-2"
               value={form.displayZone}
               onChange={(e) => setForm({ ...form, displayZone: e.target.value as DisplayZone })}
             >
-              <option value="all_day">全天区</option>
-              <option value="timeline">时间轴</option>
+              <option value="all_day">{t("zone_all_day")}</option>
+              <option value="timeline">{t("zone_timeline")}</option>
             </select>
-            <label className="label">字段类型</label>
+            <label className="label">{t("field_type")}</label>
             <select
               className="field mb-2"
               value={form.fieldType}
               onChange={(e) => setForm({ ...form, fieldType: e.target.value as FieldType })}
             >
               {FIELD_TYPES.map((f) => (
-                <option key={f.value} value={f.value}>
-                  {f.label}
+                <option key={f} value={f}>
+                  {t(FIELD_TYPE_KEYS[f])}
                 </option>
               ))}
             </select>
-            <label className="label">默认时间（可选）</label>
+            <label className="label">{t("default_time")}</label>
             <input
               className="field mb-2"
               type="time"
@@ -284,10 +309,10 @@ export default function ItemsPage() {
                 checked={form.isRecurring}
                 onChange={(e) => setForm({ ...form, isRecurring: e.target.checked })}
               />
-              显示重复图标
+              {t("show_recurring")}
             </label>
             <button className="pill-btn pill-accent w-full justify-center py-3" onClick={() => void save()}>
-              保存
+              {t("save")}
             </button>
           </div>
         </div>
@@ -298,24 +323,18 @@ export default function ItemsPage() {
   );
 }
 
-function cadenceLabel(c: Cadence) {
-  return c === "daily" ? "每日" : c === "weekly" ? "每周" : "每月";
-}
-function zoneLabel(z: DisplayZone) {
-  return z === "all_day" ? "全天区" : "时间轴";
-}
-function fieldLabel(f: FieldType) {
-  return FIELD_TYPES.find((x) => x.value === f)?.label || f;
-}
-function defaultSchema(t: FieldType): Record<string, unknown> {
-  if (t === "rating") return { max: 5 };
-  if (t === "number") return { unit: "", allowDecimals: true };
-  if (t === "time_blocks") return { allowMultiple: true, qualityMax: 5 };
-  if (t === "composite")
+function defaultSchema(
+  ft: FieldType,
+  tr: (key: MessageKey, vars?: Record<string, string | number>) => string,
+): Record<string, unknown> {
+  if (ft === "rating") return { max: 5 };
+  if (ft === "number") return { unit: "", allowDecimals: true };
+  if (ft === "time_blocks") return { allowMultiple: true, qualityMax: 5 };
+  if (ft === "composite")
     return {
       fields: [
-        { key: "a", label: "维度A", type: "rating", max: 5 },
-        { key: "b", label: "维度B", type: "rating", max: 5 },
+        { key: "a", label: tr("dim_a"), type: "rating", max: 5 },
+        { key: "b", label: tr("dim_b"), type: "rating", max: 5 },
       ],
     };
   return {};

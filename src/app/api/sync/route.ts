@@ -32,6 +32,7 @@ export async function POST(req: Request) {
     account?: {
       timezone?: string;
       theme?: string;
+      locale?: string;
       defaultCity?: string | null;
       defaultLat?: number | null;
       defaultLon?: number | null;
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
         .set({
           timezone: body.account.timezone ?? account.timezone,
           theme: body.account.theme ?? account.theme,
+          locale: body.account.locale ?? account.locale ?? "en",
           defaultCity: body.account.defaultCity ?? account.defaultCity,
           defaultLat: body.account.defaultLat ?? account.defaultLat,
           defaultLon: body.account.defaultLon ?? account.defaultLon,
@@ -224,6 +226,7 @@ export async function POST(req: Request) {
       id: freshAccount.id,
       timezone: freshAccount.timezone,
       theme: freshAccount.theme,
+      locale: freshAccount.locale || "en",
       defaultCity: freshAccount.defaultCity,
       defaultLat: freshAccount.defaultLat,
       defaultLon: freshAccount.defaultLon,

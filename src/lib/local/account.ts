@@ -2,10 +2,14 @@
 
 import { v4 as uuidv4 } from "uuid";
 import { generateAccountToken } from "@/lib/utils/crypto";
+import { detectBrowserLocale } from "@/lib/i18n/detect";
+import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from "@/lib/i18n/locales";
+import { translate } from "@/lib/i18n/messages/catalog";
 import { getLocalDb, getMeta, setMeta } from "./dexie";
 import type { LocalAccount, ThemeMode } from "@/lib/types";
 
 const TOKEN_KEY = "tracking_pal_token";
+const LOCALE_KEY = "tracking_pal_locale";
 
 export function detectTimezone(): string {
   try {
@@ -24,26 +28,52 @@ export function setStoredToken(token: string) {
   localStorage.setItem(TOKEN_KEY, token);
 }
 
+export function getStoredLocale(): AppLocale | null {
+  if (typeof window === "undefined") return null;
+  const v = localStorage.getItem(LOCALE_KEY);
+  return v && isAppLocale(v) ? v : null;
+}
+
+export function setStoredLocale(locale: AppLocale) {
+  localStorage.setItem(LOCALE_KEY, locale);
+}
+
+function normalizeAccount(raw: LocalAccount): LocalAccount {
+  const locale =
+    raw.locale && isAppLocale(raw.locale)
+      ? raw.locale
+      : getStoredLocale() || detectBrowserLocale();
+  return { ...raw, locale };
+}
+
 export async function getLocalAccount(): Promise<LocalAccount | null> {
   const db = getLocalDb();
   const all = await db.account.toArray();
-  return all[0] ?? null;
+  if (!all[0]) return null;
+  return normalizeAccount(all[0] as LocalAccount);
 }
 
 export async function ensureLocalAccount(): Promise<LocalAccount> {
   const existing = await getLocalAccount();
   if (existing) {
     if (!getStoredToken()) setStoredToken(existing.token);
+    if (!existing.locale) {
+      const locale = getStoredLocale() || detectBrowserLocale();
+      return updateLocalAccount({ locale });
+    }
+    setStoredLocale(existing.locale);
     return existing;
   }
 
   const now = new Date().toISOString();
   const token = generateAccountToken();
+  const locale = getStoredLocale() || detectBrowserLocale();
   const account: LocalAccount = {
     id: uuidv4(),
     token,
     timezone: detectTimezone(),
     theme: "system",
+    locale,
     defaultCity: null,
     defaultLat: null,
     defaultLon: null,
@@ -57,6 +87,7 @@ export async function ensureLocalAccount(): Promise<LocalAccount> {
 
   await getLocalDb().account.put(account);
   setStoredToken(token);
+  setStoredLocale(locale);
   await setMeta("bootstrapped", "1");
   return account;
 }
@@ -72,16 +103,17 @@ export async function updateLocalAccount(
   };
   await getLocalDb().account.put(next);
   if (patch.token) setStoredToken(patch.token);
+  if (patch.locale) setStoredLocale(patch.locale);
   return next;
 }
 
 export async function restoreAccountFromToken(token: string): Promise<LocalAccount> {
   const clean = token.trim().replace(/^#/, "");
-  if (!clean) throw new Error("恢复码无效");
+  const locale = getStoredLocale() || detectBrowserLocale();
+  if (!clean) throw new Error(translate(locale, "recover_invalid"));
 
   setStoredToken(clean);
 
-  // Try server restore if online
   try {
     const res = await fetch("/api/account/init", {
       method: "POST",
@@ -92,6 +124,7 @@ export async function restoreAccountFromToken(token: string): Promise<LocalAccou
       body: JSON.stringify({
         restore: true,
         timezone: detectTimezone(),
+        locale,
       }),
     });
     if (res.ok) {
@@ -99,6 +132,7 @@ export async function restoreAccountFromToken(token: string): Promise<LocalAccou
         accountId: string;
         timezone: string;
         theme: ThemeMode;
+        locale?: string;
         defaultCity: string | null;
         defaultLat: number | null;
         defaultLon: number | null;
@@ -109,11 +143,14 @@ export async function restoreAccountFromToken(token: string): Promise<LocalAccou
         updatedAt: string;
       };
       const now = new Date().toISOString();
+      const restoredLocale =
+        data.locale && isAppLocale(data.locale) ? data.locale : locale;
       const account: LocalAccount = {
         id: data.accountId,
         token: clean,
         timezone: data.timezone || detectTimezone(),
         theme: data.theme || "system",
+        locale: restoredLocale,
         defaultCity: data.defaultCity,
         defaultLat: data.defaultLat,
         defaultLon: data.defaultLon,
@@ -132,6 +169,7 @@ export async function restoreAccountFromToken(token: string): Promise<LocalAccou
         await db.weather.clear();
         await db.account.put(account);
       });
+      setStoredLocale(restoredLocale);
       return account;
     }
   } catch {
@@ -144,6 +182,7 @@ export async function restoreAccountFromToken(token: string): Promise<LocalAccou
     token: clean,
     timezone: detectTimezone(),
     theme: "system",
+    locale,
     defaultCity: null,
     defaultLat: null,
     defaultLon: null,
@@ -170,3 +209,5 @@ export function buildRecoveryUrl(token: string): string {
 export async function wasBootstrapped(): Promise<boolean> {
   return (await getMeta("bootstrapped")) === "1";
 }
+
+export { DEFAULT_LOCALE };
