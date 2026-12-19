@@ -24,6 +24,7 @@ export default function SettingsPage() {
     { name: string; latitude: number; longitude: number; label: string }[]
   >([]);
   const [pushStatus, setPushStatus] = useState("");
+  const [calendarOrigin, setCalendarOrigin] = useState("");
 
   const [dailyTime, setDailyTime] = useState("21:30");
   const [weeklyWeekday, setWeeklyWeekday] = useState(7);
@@ -32,6 +33,17 @@ export default function SettingsPage() {
   const [monthlyTime, setMonthlyTime] = useState("20:00");
 
   const weekdays = useMemo(() => weekdayLabels(locale), [locale]);
+
+  const calendarUrls = useMemo(() => {
+    if (!account?.token || !calendarOrigin) {
+      return { https: "", webcal: "", google: "" };
+    }
+    const https = `${calendarOrigin}/api/calendar.ics?token=${encodeURIComponent(account.token)}`;
+    const host = calendarOrigin.replace(/^https?:\/\//i, "");
+    const webcal = `webcal://${host}/api/calendar.ics?token=${encodeURIComponent(account.token)}`;
+    const google = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
+    return { https, webcal, google };
+  }, [account?.token, calendarOrigin]);
 
   const filteredLocales = useMemo(() => {
     const q = langQ.trim().toLowerCase();
@@ -46,6 +58,12 @@ export default function SettingsPage() {
       );
     });
   }, [langQ]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setCalendarOrigin(window.location.origin);
+    }
+  }, []);
 
   useEffect(() => {
     if (!account) return;
@@ -335,6 +353,49 @@ export default function SettingsPage() {
           <p className="text-xs text-[var(--text-secondary)] mt-2">
             {pushStatus || t("push_none")}
           </p>
+        </section>
+
+        <section>
+          <h2 className="section-title">{t("calendar_subscription")}</h2>
+          <p className="text-xs text-[var(--text-secondary)] mb-3">
+            {t("calendar_subscription_help")}
+          </p>
+          <div className="list-card" style={{ flexDirection: "column", alignItems: "stretch" }}>
+            <div className="text-xs break-all text-[var(--text-secondary)]">
+              {calendarUrls.https || "…"}
+            </div>
+            <div className="flex flex-col gap-2 mt-3">
+              <button
+                type="button"
+                className="pill-btn pill-accent w-full justify-center"
+                disabled={!calendarUrls.https}
+                onClick={async () => {
+                  if (!calendarUrls.https) return;
+                  await navigator.clipboard.writeText(calendarUrls.https);
+                  setToast(t("subscription_link_copied"));
+                  setTimeout(() => setToast(""), 2000);
+                }}
+              >
+                {t("copy_subscription_link")}
+              </button>
+              <a
+                className="pill-btn w-full justify-center text-center"
+                href={calendarUrls.webcal || undefined}
+                aria-disabled={!calendarUrls.webcal}
+              >
+                {t("subscribe_apple_calendar")}
+              </a>
+              <a
+                className="pill-btn w-full justify-center text-center"
+                href={calendarUrls.google || undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-disabled={!calendarUrls.google}
+              >
+                {t("subscribe_google_calendar")}
+              </a>
+            </div>
+          </div>
         </section>
 
         <section>

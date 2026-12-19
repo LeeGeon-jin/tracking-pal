@@ -1,13 +1,23 @@
 import { eq } from "drizzle-orm";
 import { getDb, hasDatabaseUrl } from "@/lib/db";
 import { accounts } from "@/lib/db/schema";
-import { sha256HexNode } from "@/lib/utils/crypto";
+import { hashToken, sha256HexNode } from "@/lib/utils/crypto";
 
 export function getBearerToken(req: Request): string | null {
   const h = req.headers.get("authorization") || req.headers.get("Authorization");
   if (!h) return null;
   const m = h.match(/^Bearer\s+(.+)$/i);
   return m?.[1]?.trim() || null;
+}
+
+export async function resolveAccountFromRawToken(token: string | null | undefined) {
+  if (!hasDatabaseUrl()) return null;
+  const raw = token?.trim();
+  if (!raw) return null;
+  const tokenHash = await hashToken(raw);
+  const db = getDb();
+  const rows = await db.select().from(accounts).where(eq(accounts.tokenHash, tokenHash)).limit(1);
+  return rows[0] ?? null;
 }
 
 export async function resolveAccountFromRequest(req: Request) {

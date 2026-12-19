@@ -23,3 +23,6 @@ export async function sha256HexNode(input: string): Promise<string> {
   const { createHash } = await import("crypto");
   return createHash("sha256").update(input).digest("hex");
 }
+
+/** Hash a raw account token for `accounts.tokenHash` lookups. */
+export const hashToken = sha256HexNode;
