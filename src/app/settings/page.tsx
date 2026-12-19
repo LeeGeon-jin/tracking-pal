@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { FloatingNav } from "@/components/calendar/FloatingNav";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
 import { useTheme } from "@/components/common/ThemeProvider";
@@ -138,7 +137,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="page-scroll safe-top" style={{ paddingBottom: 120 }}>
+    <div className="page-scroll safe-top">
       <header className="cal-header">
         <Link href="/" className="pill-btn">
           ← {t("calendar")}
@@ -361,7 +360,6 @@ export default function SettingsPage() {
       </div>
 
       {toast && <div className="toast">{toast}</div>}
-      <FloatingNav />
     </div>
   );
 }

@@ -40,6 +40,8 @@
   "not_recorded": "cosc ar iontráil",
   "recorded": "taifeadta",
   "quick_add": "Iontráil thapa",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Níl aon earraí rianaithe ann go fóill. Cumasaigh teimpléad nó cruthaigh ceann ar an leathanach Míreanna.",
   "project": "Mír ",
   "score": "Scór {n}",

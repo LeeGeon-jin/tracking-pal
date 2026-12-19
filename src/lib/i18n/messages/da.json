@@ -40,6 +40,8 @@
   "not_recorded": "No entry",
   "recorded": "Optaget",
   "quick_add": "Hurtig indtastning",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Der er endnu ingen elementer, der spores. Aktivér en skabelon, eller opret en på siden Elementer.",
   "project": "Post",
   "score": "Score {n}",

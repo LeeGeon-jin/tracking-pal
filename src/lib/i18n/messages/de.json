@@ -40,6 +40,8 @@
   "not_recorded": "Kein Eintrag",
   "recorded": "Erfasst",
   "quick_add": "Schnelleingabe",
+  "mode_add_entry": "Eintrag",
+  "create_custom_item": "Oder selbst erstellen",
   "no_items_hint": "Noch keine Tracking-Einträge. Aktivieren Sie eine Vorlage oder erstellen Sie einen auf der Seite Einträge.",
   "project": "Eintrag",
   "score": "Wertung {n}",

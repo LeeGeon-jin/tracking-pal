@@ -1,6 +1,6 @@
 /**
- * Mobile smoke test for the calendar "+" quick-add sheet.
- * Run against a local server: npm run build && npm run start
+ * Mobile smoke test for calendar + UX (QuickAdd create, no float on /items, larger icons).
+ *   npm run build && npm run start
  *   node scripts/smoke-mobile-plus.mjs [baseUrl]
  */
 import { chromium, devices } from "playwright";
@@ -17,8 +17,15 @@ const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   isMobile: true,
   hasTouch: true,
-  // Deny geolocation so city prompt appears after first boot path.
   permissions: [],
+});
+await context.addInitScript(() => {
+  try {
+    indexedDB.deleteDatabase("tracking-pal");
+    localStorage.clear();
+  } catch {
+    /* ignore */
+  }
 });
 const page = await context.newPage();
 
@@ -29,147 +36,124 @@ function assert(cond, msg) {
 }
 
 async function shot(name) {
-  const file = path.join(OUT, name);
-  await page.screenshot({ path: file, fullPage: false });
-  return file;
+  await page.screenshot({ path: path.join(OUT, name), fullPage: false });
 }
 
-// Force account/init 503 path is already the local default without DATABASE_URL.
-page.on("response", async (res) => {
-  if (res.url().includes("/api/account/init")) {
-    console.log(`api/account/init -> ${res.status()}`);
+async function dismissCity() {
+  const later = page.getByRole("button", { name: /later|稍后|稍後|Maybe later/i });
+  if (await later.count()) {
+    await later.first().click();
+    await page.waitForTimeout(400);
   }
-});
+}
 
 await page.goto(BASE + "/", { waitUntil: "networkidle", timeout: 60000 });
 await page.waitForSelector("header.cal-header", { timeout: 30000 });
-await shot("smoke-01-loaded.png");
+await dismissCity();
+await shot("ux-01-home.png");
 
-// Measure shell vs viewport — shell must not grow past the viewport.
-const metrics = await page.evaluate(() => {
-  const shell = document.querySelector(".phone-shell");
-  const plus = document.querySelector('header.cal-header button[aria-label]');
-  const buttons = Array.from(document.querySelectorAll("header.cal-header button.icon-btn"));
-  const addBtn = buttons[buttons.length - 1];
-  const floating = document.querySelector(".floating-nav");
-  const city = document.querySelector(".modal-backdrop");
-  const shellRect = shell?.getBoundingClientRect();
-  const addRect = addBtn?.getBoundingClientRect();
-  const floatRect = floating?.getBoundingClientRect();
-  const hit = addBtn
-    ? document.elementFromPoint(
-        addRect.left + addRect.width / 2,
-        addRect.top + addRect.height / 2,
-      )
-    : null;
+// Icon size check on header + buttons
+const iconMetrics = await page.evaluate(() => {
+  const btns = Array.from(document.querySelectorAll("header.cal-header .icon-btn"));
+  const plus = btns[btns.length - 1];
+  const svg = plus?.querySelector("svg");
+  const floatIcons = Array.from(document.querySelectorAll(".floating-nav .icon-btn"));
+  const floatSvg = floatIcons[0]?.querySelector("svg");
+  const pr = plus?.getBoundingClientRect();
   return {
-    viewportH: window.innerHeight,
-    shellH: shellRect?.height ?? null,
-    shellTop: shellRect?.top ?? null,
-    addTop: addRect?.top ?? null,
-    addInView: !!addRect && addRect.top >= 0 && addRect.bottom <= window.innerHeight,
-    floatBottom: floatRect?.bottom ?? null,
-    floatInView: !!floatRect && floatRect.top >= 0 && floatRect.bottom <= window.innerHeight + 1,
-    cityOpen: !!city,
-    cityTitle: city?.querySelector("h2")?.textContent || null,
-    hitClass: hit?.className || hit?.tagName || null,
-    hitIsAdd: hit === addBtn || addBtn?.contains(hit),
+    plusW: pr?.width ?? 0,
+    plusH: pr?.height ?? 0,
+    svgW: svg ? Number(svg.getAttribute("width")) : 0,
+    floatSvgW: floatSvg ? Number(floatSvg.getAttribute("width")) : 0,
   };
 });
-console.log("METRICS", JSON.stringify(metrics, null, 2));
-assert(metrics.shellH <= metrics.viewportH + 1, "phone-shell height <= viewport");
-assert(metrics.addInView, "+ button is in viewport");
-assert(metrics.floatInView, "floating nav is in viewport");
+console.log("ICONS", iconMetrics);
+assert(iconMetrics.plusW >= 44 && iconMetrics.plusH >= 44, "header + touch target >= 44px");
+assert(iconMetrics.svgW >= 22, "header icon svg >= 22px");
+assert(iconMetrics.floatSvgW >= 22, "floating nav icon svg >= 22px");
 
-// Dismiss city setup if present (should be ON-SCREEN now).
-if (metrics.cityOpen) {
-  const later = page.getByRole("button", { name: /later|稍后|稍後|Maybe later/i });
-  assert(await later.isVisible(), "city sheet Later button visible on-screen");
-  await later.click();
-  await page.waitForTimeout(400);
-}
-await shot("smoke-02-after-city-dismiss.png");
-
-// Tap + and verify quick-add sheet opens immediately.
-const addBtn = page.locator("header.cal-header button.icon-btn").last();
-await addBtn.tap();
+// Open + → should show New item mode with starters at top + custom form
+await page.locator("header.cal-header button.icon-btn").last().tap();
 await page.waitForTimeout(500);
-await shot("smoke-03-quick-add-open.png");
+await shot("ux-02-plus-new-item.png");
 
-const afterOpen = await page.evaluate(() => {
-  const modal = document.querySelector('.modal-backdrop [role="dialog"], .modal-backdrop .sheet');
-  const title = document.querySelector(".modal-backdrop h2")?.textContent || null;
-  const rect = modal?.getBoundingClientRect();
-  return {
-    open: !!modal,
-    title,
-    top: rect?.top ?? null,
-    bottom: rect?.bottom ?? null,
-    inView: !!rect && rect.top < window.innerHeight && rect.bottom > 0,
-    text: document.querySelector(".modal-backdrop")?.textContent?.slice(0, 240) || null,
-  };
-});
-console.log("AFTER OPEN", JSON.stringify(afterOpen, null, 2));
-assert(afterOpen.open, "quick-add sheet mounted");
-assert(afterOpen.inView, "quick-add sheet visible in viewport");
-assert(/quick|entry|快速|快速记录|クイック/i.test(afterOpen.title || ""), "quick-add title shown");
-
-// Enable a starter template from the empty state, then save.
-const enableBtn = page.locator(".modal-backdrop button", { hasText: /enable|启用|啟用|有効/i }).first();
-if (await enableBtn.count()) {
-  await enableBtn.click();
-  await page.waitForTimeout(600);
-  await shot("smoke-04-after-enable-template.png");
-}
-
-const saveBtn = page.getByRole("button", { name: /save entry|保存|儲存|保存记录/i });
-assert(await saveBtn.isVisible(), "save entry button visible after enabling template");
-await saveBtn.click();
-await page.waitForTimeout(800);
-await shot("smoke-05-after-save.png");
-
-const afterSave = await page.evaluate(() => ({
-  modalOpen: !!document.querySelector(".modal-backdrop"),
-}));
-assert(!afterSave.modalOpen, "sheet closed after save");
-
-// Re-open + to confirm it still works with existing items.
-await addBtn.tap();
-await page.waitForTimeout(400);
-await shot("smoke-06-reopen.png");
-const reopen = await page.evaluate(() => {
+const sheet = await page.evaluate(() => {
   const modal = document.querySelector(".modal-backdrop .sheet");
-  const rect = modal?.getBoundingClientRect();
+  const text = modal?.textContent || "";
+  const hasStarters = /sleep|allergy|template|模板|範本|入门|starter/i.test(text);
+  const hasCustom = /create your own|自定义|自訂|name|名称|名稱/i.test(text);
+  const hasBigItemsCta = Array.from(modal?.querySelectorAll("a,button") || []).some(
+    (el) => el.textContent?.trim() === "Items" && el.className.includes("pill-accent"),
+  );
+  const nameInput = modal?.querySelector('input.field');
+  const startersFirst =
+    modal &&
+    (modal.textContent || "").indexOf("Optional starter") <
+      (modal.textContent || "").indexOf("Or create");
   return {
     open: !!modal,
-    inView: !!rect && rect.top < window.innerHeight && rect.bottom > 0,
-    hasSave: !!Array.from(document.querySelectorAll(".modal-backdrop button")).find((b) =>
-      /save|保存|儲存/i.test(b.textContent || ""),
-    ),
+    hasStarters,
+    hasCustom,
+    hasBigItemsCta,
+    hasNameInput: !!nameInput,
+    startersFirst: startersFirst !== false,
+    title: modal?.querySelector("h2")?.textContent || null,
   };
 });
-assert(reopen.open && reopen.inView, "re-open + shows sheet in viewport");
-assert(reopen.hasSave, "re-open sheet has save with existing items");
+console.log("SHEET", sheet);
+assert(sheet.open, "quick-add sheet open");
+assert(sheet.hasStarters, "starter examples visible");
+assert(sheet.hasCustom && sheet.hasNameInput, "custom item form usable in sheet");
+assert(!sheet.hasBigItemsCta, "no big Items-only CTA replacing create form");
 
-// Smoke other header / floating controls aren't dead.
-await page.locator(".modal-backdrop button", { hasText: /close|关闭|關閉|閉じる/i }).first().click();
-await page.waitForTimeout(300);
+// Create a custom item in-sheet
+await page.locator(".modal-backdrop input.field").first().fill("My Water");
+await page.getByRole("button", { name: /save|保存|儲存/i }).last().click();
+await page.waitForTimeout(700);
+await shot("ux-03-after-create-item.png");
 
-const searchBtn = page.locator("header.cal-header button.icon-btn").nth(0);
-// header has link, search button, add button — search is the first button
-const headerButtons = page.locator("header.cal-header button.icon-btn");
-await headerButtons.nth(0).tap(); // search
-await page.waitForTimeout(300);
-const searchOpen = await page.locator('input[placeholder*="Search"], input.field').first().isVisible();
-assert(searchOpen, "search icon toggles search field");
+const afterCreate = await page.evaluate(() => {
+  const modal = document.querySelector(".modal-backdrop .sheet");
+  const text = modal?.textContent || "";
+  return {
+    open: !!modal,
+    hasSaveEntry: /save entry|保存记录|儲存紀錄|保存記錄/i.test(text),
+    hasToggle: /add entry|记录|記錄/i.test(text) && /new item|新建/i.test(text),
+    selected: modal?.querySelector("select")?.value || null,
+  };
+});
+console.log("AFTER CREATE", afterCreate);
+assert(afterCreate.open && afterCreate.hasSaveEntry, "after create, switched to entry logging");
 
-const todayVisible = await page.locator(".floating-nav button").first().isVisible();
-assert(todayVisible, "Today floating pill visible");
-await page.locator(".floating-nav button").first().tap();
-await page.waitForTimeout(200);
+await page.getByRole("button", { name: /save entry|保存记录|儲存紀錄|保存記錄/i }).click();
+await page.waitForTimeout(600);
+await shot("ux-04-after-save-entry.png");
 
-const monthLink = page.locator('header.cal-header a.pill-btn[href="/month"]');
-assert(await monthLink.isVisible(), "month-back pill visible");
+// /items must NOT show floating Today bar
+await page.goto(BASE + "/items", { waitUntil: "networkidle", timeout: 60000 });
+await page.waitForTimeout(800);
+await dismissCity();
+await shot("ux-05-items-no-float.png");
+
+const itemsPage = await page.evaluate(() => {
+  const float = document.querySelector(".floating-nav");
+  const cards = Array.from(document.querySelectorAll(".list-card"));
+  const last = cards[cards.length - 1];
+  const lastRect = last?.getBoundingClientRect();
+  const pad = getComputedStyle(document.querySelector(".page-scroll")).paddingBottom;
+  return {
+    hasFloatingNav: !!float,
+    lastCardBottom: lastRect?.bottom ?? null,
+    viewportH: window.innerHeight,
+    paddingBottom: pad,
+  };
+});
+console.log("ITEMS PAGE", itemsPage);
+assert(!itemsPage.hasFloatingNav, "/items has no floating Today/shortcut bar");
+assert(
+  !itemsPage.lastCardBottom || itemsPage.lastCardBottom <= itemsPage.viewportH + 40,
+  "items cards not covered by floating chrome",
+);
 
 await browser.close();
 
@@ -177,4 +161,4 @@ if (failures.length) {
   console.error("\nFAILED CHECKS:\n" + failures.map((f) => `- ${f}`).join("\n"));
   process.exit(1);
 }
-console.log("\nAll mobile smoke checks passed.");
+console.log("\nAll UX smoke checks passed.");

@@ -40,6 +40,8 @@
   "not_recorded": "IRAŠO NĖRA",
   "recorded": "Įrašyta",
   "quick_add": "Greitas Įrašas",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Dar nėra stebimų elementų. Įjunkite šabloną arba sukurkite jį puslapyje „Elementai“.",
   "project": "Punktas",
   "score": "Rezultatas {n}",

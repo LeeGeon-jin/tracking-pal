@@ -40,6 +40,8 @@
   "not_recorded": "Žiadna",
   "recorded": "Nahrané",
   "quick_add": "Rýchle zadanie",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Zatiaľ nie sú žiadne sledované položky. Povoľte šablónu alebo ju vytvorte na stránke Položky.",
   "project": "Položka",
   "score": "Skóre {n}",

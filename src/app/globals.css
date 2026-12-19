@@ -146,6 +146,11 @@ body {
 .page-scroll {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  /* Subpages without floating nav — keep cards clear of the home indicator. */
+  padding-bottom: calc(24px + var(--safe-bottom));
+}
+
+.page-scroll.has-floating-nav {
   padding-bottom: calc(96px + var(--safe-bottom));
 }
 
@@ -210,8 +215,10 @@ body {
 }
 
 .icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border: none;
   border-radius: 999px;
   background: transparent;
@@ -222,9 +229,55 @@ body {
   text-decoration: none;
 }
 
+.icon-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
 .icon-btn-active,
 .icon-btn:active {
   background: var(--pill-bg-strong);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--pill-bg);
+  border-radius: 12px;
+}
+
+.segmented > button {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.segmented > button.segmented-on {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.color-swatch-on {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--surface);
 }
 
 .week-strip {

@@ -40,6 +40,8 @@
   "not_recorded": "Kirje puudub",
   "recorded": "Salvestatud",
   "quick_add": "kiirsisestus",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Jälgitavaid üksusi pole veel. Luba mall või loo see lehel „Üksused“.",
   "project": "Kirje",
   "score": "Tulemus {n}",

@@ -40,6 +40,8 @@
   "not_recorded": "Ni vnosa",
   "recorded": "zapisan",
   "quick_add": "Hiter vnos",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Zaenkrat še ni elementov za sledenje. Omogočite predlogo ali jo ustvarite na strani »Elementi«.",
   "project": "Postavka",
   "score": "Rezultat {n}",

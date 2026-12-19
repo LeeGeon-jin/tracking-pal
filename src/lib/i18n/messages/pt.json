@@ -40,6 +40,8 @@
   "not_recorded": "Sem registo",
   "recorded": "Registado",
   "quick_add": "Entrada rápida",
+  "mode_add_entry": "Registar",
+  "create_custom_item": "Ou cria o teu",
   "no_items_hint": "Ainda sem itens de registo. Ative um modelo ou crie um na página Itens.",
   "project": "Item",
   "score": "Pontuação {n}",

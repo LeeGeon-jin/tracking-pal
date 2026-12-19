@@ -40,6 +40,8 @@
   "not_recorded": "Nessuna voce",
   "recorded": "Registrato",
   "quick_add": "Inserimento rapido",
+  "mode_add_entry": "Registra",
+  "create_custom_item": "O creane uno tuo",
   "no_items_hint": "Nessun elemento di tracciamento. Attiva un modello o creane uno nella pagina Elementi.",
   "project": "Elemento",
   "score": "Punteggio {n}",

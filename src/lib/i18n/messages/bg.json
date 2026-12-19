@@ -40,6 +40,8 @@
   "not_recorded": "НЯМА ВПИСВАНЕ",
   "recorded": "Записано",
   "quick_add": "Бързо въвеждане",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Все още няма елементи за проследяване. Активирайте шаблон или създайте такъв на страницата „Елементи“.",
   "project": "Позиция",
   "score": "Резултат {n}",

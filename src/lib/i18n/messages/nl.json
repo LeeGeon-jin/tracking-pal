@@ -40,6 +40,8 @@
   "not_recorded": "Geen invoer",
   "recorded": "Geregistreerd",
   "quick_add": "Snelle invoer",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Nog geen tracking-items. Schakel een sjabloon in of maak er een op de pagina Items.",
   "project": "Item",
   "score": "Score {n}",

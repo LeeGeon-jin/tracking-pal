@@ -40,6 +40,8 @@
   "not_recorded": "Nincs belépési",
   "recorded": "Rögzítve",
   "quick_add": "Gyors bevitel",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Még nincsenek követett tételek. Engedélyezzen egy sablont, vagy hozzon létre egyet a Tételek oldalon.",
   "project": "Tétel",
   "score": "Pontszám: {n}",

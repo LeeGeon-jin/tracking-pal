@@ -40,6 +40,8 @@
   "not_recorded": "Nema upisa",
   "recorded": "recorded",
   "quick_add": "Brzi unos",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Još nema stavki za praćenje. Omogućite predložak ili ga izradite na stranici Stavke.",
   "project": "Stavka",
   "score": "Rezultat {n}",

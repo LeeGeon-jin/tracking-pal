@@ -40,6 +40,8 @@
   "not_recorded": "Ei merkintää",
   "recorded": "Tallennettu",
   "quick_add": "Pikasyöttö",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Ei vielä seurattavia kohteita. Ota mallipohja käyttöön tai luo sellainen Kohteet-sivulla.",
   "project": "Erä",
   "score": "Pisteet {n}",

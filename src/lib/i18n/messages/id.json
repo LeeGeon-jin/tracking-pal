@@ -40,6 +40,8 @@
   "not_recorded": "Dilarang masuk",
   "recorded": "Tercatat",
   "quick_add": "Entri cepat",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Belum ada item pelacakan. Aktifkan templat atau buat templat di halaman Item.",
   "project": "Hal",
   "score": "Skor {n}",

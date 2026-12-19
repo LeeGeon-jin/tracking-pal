@@ -40,6 +40,8 @@
   "not_recorded": "未記録",
   "recorded": "記録済み",
   "quick_add": "クイック入力",
+  "mode_add_entry": "記録する",
+  "create_custom_item": "または自分で作成",
   "no_items_hint": "記録項目がありません。テンプレートを有効にするか、項目ページで作成してください。",
   "project": "項目",
   "score": "スコア {n}",
