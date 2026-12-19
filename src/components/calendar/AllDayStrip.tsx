@@ -5,6 +5,7 @@ import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
 import { weatherEmoji, weatherLabelFromCode } from "@/lib/weather/labels";
 import { extractNumeric } from "@/lib/analytics/compute";
+import { isItemShownOnDate } from "@/lib/utils/item-schedule";
 import type { LocalTrackerItem } from "@/lib/types";
 
 export function AllDayStrip({
@@ -15,7 +16,9 @@ export function AllDayStrip({
   const { selectedDate, items, entries, weather, account } = useApp();
   const { t, locale } = useI18n();
   const dayWeather = weather.find((w) => w.weatherDate === selectedDate);
-  const allDayItems = items.filter((i) => i.displayZone === "all_day");
+  const allDayItems = items.filter(
+    (i) => i.displayZone === "all_day" && isItemShownOnDate(i, selectedDate),
+  );
 
   return (
     <div className="allday-strip">

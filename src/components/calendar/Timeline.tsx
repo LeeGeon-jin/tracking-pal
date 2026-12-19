@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
 import { isToday, nowTimeStr, timeToMinutes } from "@/lib/utils/date";
+import { isItemShownOnDate } from "@/lib/utils/item-schedule";
 import { toggleBooleanCheck } from "@/lib/local/items";
 import type { LocalTrackerEntry, LocalTrackerItem } from "@/lib/types";
 
@@ -31,7 +32,9 @@ export function Timeline({
     scrollRef.current.scrollTop = Math.max(0, (minutes / 60) * HOUR_HEIGHT - 120);
   }, [selectedDate, now]);
 
-  const timelineItems = items.filter((i) => i.displayZone === "timeline");
+  const timelineItems = items.filter(
+    (i) => i.displayZone === "timeline" && isItemShownOnDate(i, selectedDate),
+  );
 
   const blocks = useMemo(() => {
     const result: Array<{

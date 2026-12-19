@@ -14,6 +14,8 @@ import {
 } from "recharts";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
+import { WeekdayPicker } from "@/components/common/WeekdayPicker";
+import { weekdayLabels } from "@/lib/i18n/format";
 import {
   analyzeItem,
   correlateWithWeather,
@@ -24,8 +26,13 @@ import {
   copyMarkdown,
   downloadMarkdown,
 } from "@/lib/analytics/export-md";
-import { getItem, listEntriesForItem, upsertEntry } from "@/lib/local/items";
+import { getItem, listEntriesForItem, upsertEntry, upsertItem } from "@/lib/local/items";
 import { listWeatherForDates } from "@/lib/local/weather-cache";
+import {
+  getItemWeekday,
+  type IsoWeekday,
+  withItemWeekday,
+} from "@/lib/utils/item-schedule";
 import type { LocalDailyWeather, LocalTrackerEntry, LocalTrackerItem } from "@/lib/types";
 import type { MessageKey } from "@/lib/i18n/messages/en";
 
@@ -47,6 +54,8 @@ export default function ItemDetailPage() {
   const [toast, setToast] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
   const [editNote, setEditNote] = useState("");
+  const [weekdaySaving, setWeekdaySaving] = useState(false);
+  const weekdays = useMemo(() => weekdayLabels(locale), [locale]);
 
   useEffect(() => {
     if (!ready || !params.id) return;
@@ -61,6 +70,23 @@ export default function ItemDetailPage() {
     })();
   }, [ready, params.id]);
 
+  async function saveWeekday(weekday: IsoWeekday) {
+    if (!item || item.cadence !== "weekly") return;
+    setWeekdaySaving(true);
+    try {
+      const updated = await upsertItem({
+        ...item,
+        fieldSchema: withItemWeekday(item.fieldSchema, "weekly", weekday),
+      });
+      setItem(updated);
+      await refresh();
+      setToast(t("weekday_saved"));
+      setTimeout(() => setToast(""), 2000);
+    } finally {
+      setWeekdaySaving(false);
+    }
+  }
+
   const stats = useMemo(
     () => (item ? analyzeItem(item, entries, range) : null),
     [item, entries, range],
@@ -69,6 +95,7 @@ export default function ItemDetailPage() {
     () => (stats ? correlateWithWeather(stats.series, weather) : []),
     [stats, weather],
   );
+  const itemWeekday = item ? getItemWeekday(item) : null;
 
   if (!ready) return <div className="page-loading">{t("loading_local")}</div>;
   if (!item) {
@@ -116,7 +143,23 @@ export default function ItemDetailPage() {
         <h1 className="page-title">
           <span style={{ color: item.color }}>{item.icon}</span> {item.name}
         </h1>
-        <p className="page-sub">{t("realtime_analytics")}</p>
+        <p className="page-sub">
+          {item.cadence === "weekly" && itemWeekday
+            ? `${t("cadence_weekly")} · ${weekdays[itemWeekday - 1]} · ${t("realtime_analytics")}`
+            : t("realtime_analytics")}
+        </p>
+
+        {item.cadence === "weekly" ? (
+          <section className="mb-4">
+            <WeekdayPicker
+              value={(itemWeekday ?? 7) as IsoWeekday}
+              onChange={(weekday) => void saveWeekday(weekday)}
+            />
+            {weekdaySaving ? (
+              <p className="text-xs text-[var(--text-secondary)]">{t("saving")}</p>
+            ) : null}
+          </section>
+        ) : null}
 
         <div className="flex gap-2 mb-4 overflow-x-auto">
           {RANGE_KEYS.map((r) => (
