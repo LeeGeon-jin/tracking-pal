@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
-import { enableTemplate, upsertEntry, upsertItem } from "@/lib/local/items";
+import {
+  enableTemplate,
+  isTemplateEnabled,
+  upsertEntry,
+  upsertItem,
+} from "@/lib/local/items";
 import { getStarterTemplates } from "@/lib/templates/starters";
 import { minutesBetween } from "@/lib/utils/date";
 import { useSpeech } from "@/hooks/useSpeech";
@@ -49,14 +54,21 @@ const EMPTY_ITEM_FORM = {
 export function QuickAddSheet({
   open,
   onClose,
+  initialItemId = null,
 }: {
   open: boolean;
   onClose: () => void;
+  /** When set, open in entry mode pre-selected to this item. */
+  initialItemId?: string | null;
 }) {
   const { items, selectedDate, refresh, entries } = useApp();
   const { t, locale } = useI18n();
   const activeItems = items.filter((i) => !i.isArchived);
   const starters = useMemo(() => getStarterTemplates(locale), [locale]);
+  const availableStarters = useMemo(
+    () => starters.filter((tpl) => !isTemplateEnabled(tpl, activeItems)),
+    [starters, activeItems],
+  );
   const [mode, setMode] = useState<SheetMode>("entry");
   const [itemId, setItemId] = useState(activeItems[0]?.id || "");
   const item = useMemo(
@@ -90,7 +102,11 @@ export function QuickAddSheet({
     openedAtRef.current = Date.now();
     setMode(activeItems.length ? "entry" : "item");
     setItemForm(EMPTY_ITEM_FORM);
-    if (activeItems[0]) setItemId(activeItems[0].id);
+    const preferred =
+      (initialItemId && activeItems.find((i) => i.id === initialItemId)?.id) ||
+      activeItems[0]?.id ||
+      "";
+    if (preferred) setItemId(preferred);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset when sheet opens
   }, [open]);
 
@@ -258,37 +274,42 @@ export function QuickAddSheet({
 
         {mode === "item" ? (
           <div className="space-y-3">
-            <p className="text-sm text-[var(--text-secondary)]">{t("no_items_hint")}</p>
+            {availableStarters.length > 0 ? (
+              <>
+                <p className="text-sm text-[var(--text-secondary)]">{t("no_items_hint")}</p>
+                <div>
+                  <p className="label mb-2">{t("templates_title")}</p>
+                  <ul className="space-y-2">
+                    {availableStarters.map((tpl) => (
+                      <li key={tpl.id}>
+                        <button
+                          type="button"
+                          className="w-full text-left pill-row flex items-center gap-2"
+                          disabled={enablingId === tpl.id}
+                          onClick={() => void enableStarter(tpl)}
+                        >
+                          <span className="text-xl leading-none">{tpl.icon}</span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block font-medium truncate">{tpl.name}</span>
+                            <span className="block text-xs text-[var(--text-secondary)] truncate">
+                              {tpl.description}
+                            </span>
+                          </span>
+                          <span className="text-[var(--accent)] text-sm shrink-0">
+                            {enablingId === tpl.id ? "…" : t("enable")}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            ) : null}
 
-            <div>
-              <p className="label mb-2">{t("templates_title")}</p>
-              <ul className="space-y-2">
-                {starters.map((tpl) => (
-                  <li key={tpl.id}>
-                    <button
-                      type="button"
-                      className="w-full text-left pill-row flex items-center gap-2"
-                      disabled={enablingId === tpl.id}
-                      onClick={() => void enableStarter(tpl)}
-                    >
-                      <span className="text-xl leading-none">{tpl.icon}</span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block font-medium truncate">{tpl.name}</span>
-                        <span className="block text-xs text-[var(--text-secondary)] truncate">
-                          {tpl.description}
-                        </span>
-                      </span>
-                      <span className="text-[var(--accent)] text-sm shrink-0">
-                        {enablingId === tpl.id ? "…" : t("enable")}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="pt-1 border-t border-[var(--border)]">
-              <p className="label mb-2 mt-2">{t("create_custom_item")}</p>
+            <div className={availableStarters.length > 0 ? "pt-1 border-t border-[var(--border)]" : undefined}>
+              <p className={`label mb-2 ${availableStarters.length > 0 ? "mt-2" : ""}`}>
+                {t("create_custom_item")}
+              </p>
               <label className="label">{t("name")}</label>
               <input
                 className="field mb-2"

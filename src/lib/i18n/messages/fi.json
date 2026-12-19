@@ -25,6 +25,7 @@
   "export_md": "Vie .md-tiedostona",
   "back": "Takaisin",
   "enable": "Ota käyttöön",
+  "enabled": "Käytössä",
   "create_new": "Uusi",
   "not_set": "Ei asetettu",
   "local_tz": "Paikalliset",

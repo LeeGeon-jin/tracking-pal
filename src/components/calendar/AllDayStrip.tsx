@@ -1,11 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
 import { weatherEmoji, weatherLabelFromCode } from "@/lib/weather/labels";
 import { extractNumeric } from "@/lib/analytics/compute";
+import type { LocalTrackerItem } from "@/lib/types";
 
-export function AllDayStrip() {
+export function AllDayStrip({
+  onSelectItem,
+}: {
+  onSelectItem?: (item: LocalTrackerItem) => void;
+}) {
   const { selectedDate, items, entries, weather, account } = useApp();
   const { t, locale } = useI18n();
   const dayWeather = weather.find((w) => w.weatherDate === selectedDate);
@@ -14,7 +20,11 @@ export function AllDayStrip() {
   return (
     <div className="allday-strip">
       {dayWeather ? (
-        <div className="allday-chip weather-chip">
+        <Link
+          href="/settings"
+          className="allday-chip weather-chip allday-chip-tap"
+          aria-label={t("settings")}
+        >
           <span>
             {weatherEmoji(dayWeather.weatherCode)}{" "}
             {weatherLabelFromCode(dayWeather.weatherCode, locale)}
@@ -30,11 +40,15 @@ export function AllDayStrip() {
           {account?.defaultCity ? (
             <span className="text-[var(--text-tertiary)]">{account.defaultCity}</span>
           ) : null}
-        </div>
+        </Link>
       ) : (
-        <div className="allday-chip weather-chip text-[var(--text-secondary)]">
+        <Link
+          href="/settings"
+          className="allday-chip weather-chip allday-chip-tap text-[var(--text-secondary)]"
+          aria-label={t("settings")}
+        >
           {t("weather_loading")}
-        </div>
+        </Link>
       )}
       {allDayItems.map((item) => {
         const entry = entries.find((e) => e.itemId === item.id);
@@ -54,12 +68,19 @@ export function AllDayStrip() {
           else summary = t("recorded");
         }
         return (
-          <div key={item.id} className="allday-chip" style={{ borderLeftColor: item.color }}>
+          <button
+            key={item.id}
+            type="button"
+            className="allday-chip allday-chip-tap"
+            style={{ borderLeftColor: item.color }}
+            onClick={() => onSelectItem?.(item)}
+            aria-label={`${item.name} — ${summary}`}
+          >
             <span>
               {item.icon} {item.name}
             </span>
             <span className="text-[var(--text-secondary)]">{summary}</span>
-          </div>
+          </button>
         );
       })}
     </div>

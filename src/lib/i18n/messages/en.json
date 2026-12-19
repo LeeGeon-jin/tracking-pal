@@ -25,6 +25,7 @@
   "export_md": "Export .md",
   "back": "Back",
   "enable": "Enable",
+  "enabled": "Enabled",
   "create_new": "+ New",
   "not_set": "Not set",
   "local_tz": "Local",

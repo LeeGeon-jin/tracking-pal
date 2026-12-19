@@ -16,9 +16,20 @@ export function CalendarHome() {
   const { ready, selectedDate, setSelectedDate } = useApp();
   const { t, locale } = useI18n();
   const [addOpen, setAddOpen] = useState(false);
+  const [preselectItemId, setPreselectItemId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
   const showLunar = locale === "zh" || locale === "zh-TW";
+
+  function openQuickAdd(itemId?: string) {
+    setPreselectItemId(itemId ?? null);
+    setAddOpen(true);
+  }
+
+  function closeQuickAdd() {
+    setAddOpen(false);
+    setPreselectItemId(null);
+  }
 
   if (!ready) {
     return (
@@ -59,7 +70,7 @@ export function CalendarHome() {
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              setAddOpen(true);
+              openQuickAdd();
             }}
           >
             <PlusIcon />
@@ -97,10 +108,14 @@ export function CalendarHome() {
         ) : null}
       </div>
 
-      <AllDayStrip />
-      <Timeline />
+      <AllDayStrip onSelectItem={(item) => openQuickAdd(item.id)} />
+      <Timeline onSelectItem={(item) => openQuickAdd(item.id)} />
       <FloatingNav />
-      <QuickAddSheet open={addOpen} onClose={() => setAddOpen(false)} />
+      <QuickAddSheet
+        open={addOpen}
+        initialItemId={preselectItemId}
+        onClose={closeQuickAdd}
+      />
     </div>
   );
 }
