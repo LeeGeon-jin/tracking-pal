@@ -61,7 +61,8 @@ npm run db:migrate
 
 - `POST /api/account/init` — 免登录建号 / 恢复
 - `POST /api/sync` — 增量双向同步（`Authorization: Bearer <token>`）
-- `GET/POST /api/weather` — 城市搜索 / 逆地理 / Open-Meteo 拉取
+- `GET/POST /api/weather` — 城市/郊区搜索 / 逆地理 / Open-Meteo 拉取（支持 `locale`）
+- `GET /api/weather/search?q=&locale=` — 郊区 / 镇 / 邮编搜索（Nominatim + Open-Meteo）
 - `GET/POST/DELETE /api/push/subscribe` — Web Push 订阅
 - `GET /api/cron/reminders` — 分周期提醒（`Authorization: Bearer $CRON_SECRET`）
 

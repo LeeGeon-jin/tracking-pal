@@ -3,21 +3,23 @@ import { v4 as uuidv4 } from "uuid";
 import { getDb, hasDatabaseUrl } from "@/lib/db";
 import { dailyWeather } from "@/lib/db/schema";
 import { resolveAccountFromRequest, jsonError } from "@/lib/api/auth";
-import { fetchWeatherRange, reverseGeocode, searchCities } from "@/lib/weather/open-meteo";
+import { fetchWeatherRange } from "@/lib/weather/open-meteo";
+import { reverseGeocode, searchCities, roundCoord } from "@/lib/weather/geocode";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
+  const locale = searchParams.get("locale") || undefined;
   const q = searchParams.get("q");
   if (q != null) {
-    const cities = await searchCities(q);
+    const cities = await searchCities(q, locale);
     return Response.json({ cities });
   }
   const lat = Number(searchParams.get("lat"));
   const lon = Number(searchParams.get("lon"));
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
-    const city = await reverseGeocode(lat, lon);
+    const city = await reverseGeocode(lat, lon, locale);
     return Response.json({ city });
   }
   return jsonError("Provide q or lat/lon", 400);
@@ -37,7 +39,10 @@ export async function POST(req: Request) {
     return jsonError("lat, lon, startDate, endDate required", 400);
   }
 
-  const days = await fetchWeatherRange(body.lat, body.lon, body.startDate, body.endDate);
+  // Exact GPS stored client-side; query Open-Meteo at 4-decimal precision
+  const lat = roundCoord(body.lat);
+  const lon = roundCoord(body.lon);
+  const days = await fetchWeatherRange(lat, lon, body.startDate, body.endDate);
   const cityName = body.city || "Current location";
   const now = new Date().toISOString();
 

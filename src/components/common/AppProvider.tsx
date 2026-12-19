@@ -76,19 +76,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           try {
+            // Keep exact GPS; reverse-geocode suburb/town in the active UI locale
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
             const res = await fetch(
-              `/api/weather?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`,
+              `/api/weather?lat=${lat}&lon=${lon}&locale=${encodeURIComponent(locale)}`,
             );
             const data = (await res.json()) as {
               city?: { name: string; latitude: number; longitude: number };
             };
             if (data.city) {
-              await applyCitySelection(data.city);
+              await applyCitySelection({
+                name: data.city.name,
+                latitude: lat,
+                longitude: lon,
+              });
             } else {
               await applyCitySelection({
                 name: t("current_location"),
-                latitude: pos.coords.latitude,
-                longitude: pos.coords.longitude,
+                latitude: lat,
+                longitude: lon,
               });
             }
             setCityPrompt(false);
@@ -102,10 +109,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setCityPrompt(true);
           resolve();
         },
-        { timeout: 8000 },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
       );
     });
-  }, [refresh, t]);
+  }, [locale, refresh, t]);
 
   useEffect(() => {
     if (account?.locale && account.locale !== locale) {

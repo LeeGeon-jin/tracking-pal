@@ -1,4 +1,8 @@
 import { weatherLabelFromCode } from "./labels";
+import { roundCoord } from "./geocode";
+
+export type { GeoCity } from "./geocode";
+export { searchCities, reverseGeocode, roundCoord } from "./geocode";
 
 export interface WeatherDayResult {
   weatherDate: string;
@@ -10,82 +14,15 @@ export interface WeatherDayResult {
   humidityAvg: number | null;
 }
 
-export interface GeoCity {
-  name: string;
-  country: string;
-  admin1?: string;
-  latitude: number;
-  longitude: number;
-  label: string;
-}
-
-export async function searchCities(query: string): Promise<GeoCity[]> {
-  const q = query.trim();
-  if (!q) return [];
-  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  url.searchParams.set("name", q);
-  url.searchParams.set("count", "8");
-  url.searchParams.set("language", "zh");
-  url.searchParams.set("format", "json");
-  const res = await fetch(url.toString(), { next: { revalidate: 3600 } });
-  if (!res.ok) return [];
-  const data = (await res.json()) as {
-    results?: Array<{
-      name: string;
-      country?: string;
-      admin1?: string;
-      latitude: number;
-      longitude: number;
-    }>;
-  };
-  return (data.results || []).map((r) => ({
-    name: r.name,
-    country: r.country || "",
-    admin1: r.admin1,
-    latitude: r.latitude,
-    longitude: r.longitude,
-    label: [r.name, r.admin1, r.country].filter(Boolean).join(", "),
-  }));
-}
-
-export async function reverseGeocode(lat: number, lon: number): Promise<GeoCity | null> {
-  // Open-Meteo has no reverse geocode; use BigDataCloud free endpoint
-  try {
-    const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=zh`;
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      city?: string;
-      locality?: string;
-      principalSubdivision?: string;
-      countryName?: string;
-    };
-    const name = data.city || data.locality || data.principalSubdivision || "Current location";
-    return {
-      name,
-      country: data.countryName || "",
-      admin1: data.principalSubdivision,
-      latitude: lat,
-      longitude: lon,
-      label: [name, data.principalSubdivision, data.countryName].filter(Boolean).join(", "),
-    };
-  } catch {
-    return {
-      name: "Current location",
-      country: "",
-      latitude: lat,
-      longitude: lon,
-      label: `${lat.toFixed(2)}, ${lon.toFixed(2)}`,
-    };
-  }
-}
-
 export async function fetchWeatherRange(
   lat: number,
   lon: number,
   startDate: string,
   endDate: string,
 ): Promise<WeatherDayResult[]> {
+  // Open-Meteo uses ~1–2 km grids; 4 decimals (~11 m) is precise enough and stable for caching.
+  const qLat = roundCoord(lat);
+  const qLon = roundCoord(lon);
   const today = new Date().toISOString().slice(0, 10);
   const results: WeatherDayResult[] = [];
 
@@ -96,8 +33,8 @@ export async function fetchWeatherRange(
   if (startDate <= archiveEnd) {
     const archive = await fetchOpenMeteo(
       "https://archive-api.open-meteo.com/v1/archive",
-      lat,
-      lon,
+      qLat,
+      qLon,
       startDate,
       archiveEnd,
     );
@@ -107,8 +44,8 @@ export async function fetchWeatherRange(
   if (forecastStart <= endDate) {
     const forecast = await fetchOpenMeteo(
       "https://api.open-meteo.com/v1/forecast",
-      lat,
-      lon,
+      qLat,
+      qLon,
       forecastStart,
       endDate,
     );
