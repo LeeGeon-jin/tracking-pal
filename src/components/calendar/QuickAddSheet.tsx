@@ -10,7 +10,14 @@ import {
   upsertItem,
 } from "@/lib/local/items";
 import { getStarterTemplates } from "@/lib/templates/starters";
+import { WeekdayPicker } from "@/components/common/WeekdayPicker";
 import { minutesBetween } from "@/lib/utils/date";
+import {
+  isoWeekdayFromDateStr,
+  isItemShownOnDate,
+  type IsoWeekday,
+  withItemWeekday,
+} from "@/lib/utils/item-schedule";
 import { useSpeech } from "@/hooks/useSpeech";
 import type { Cadence, DisplayZone, FieldType, LocalTrackerItem } from "@/lib/types";
 import type { StarterTemplate } from "@/lib/templates/starters";
@@ -41,15 +48,18 @@ const FIELD_TYPE_KEYS: Record<FieldType, MessageKey> = {
 const ICON_PRESETS = ["📌", "⭐", "💪", "😴", "🤧", "🧠", "💰", "🏃", "📚", "☕"];
 const COLOR_PRESETS = ["#0A84FF", "#5E5CE6", "#FF9F0A", "#30D158", "#FF453A", "#64D2FF", "#BF5AF2"];
 
-const EMPTY_ITEM_FORM = {
-  name: "",
-  icon: "📌",
-  color: "#0A84FF",
-  cadence: "daily" as Cadence,
-  displayZone: "all_day" as DisplayZone,
-  fieldType: "rating" as FieldType,
-  defaultTime: "",
-};
+function emptyItemForm(weekday: IsoWeekday) {
+  return {
+    name: "",
+    icon: "📌",
+    color: "#0A84FF",
+    cadence: "daily" as Cadence,
+    displayZone: "all_day" as DisplayZone,
+    fieldType: "rating" as FieldType,
+    defaultTime: "",
+    weekday,
+  };
+}
 
 export function QuickAddSheet({
   open,
@@ -63,23 +73,29 @@ export function QuickAddSheet({
 }) {
   const { items, selectedDate, refresh, entries } = useApp();
   const { t, locale } = useI18n();
-  const activeItems = items.filter((i) => !i.isArchived);
+  const defaultWeekday = isoWeekdayFromDateStr(selectedDate);
+  const allActiveItems = useMemo(() => items.filter((i) => !i.isArchived), [items]);
+  /** Entry tab: only items scheduled for the selected calendar date. */
+  const entryItems = useMemo(
+    () => allActiveItems.filter((i) => isItemShownOnDate(i, selectedDate)),
+    [allActiveItems, selectedDate],
+  );
   const starters = useMemo(() => getStarterTemplates(locale), [locale]);
   const availableStarters = useMemo(
-    () => starters.filter((tpl) => !isTemplateEnabled(tpl, activeItems)),
-    [starters, activeItems],
+    () => starters.filter((tpl) => !isTemplateEnabled(tpl, allActiveItems)),
+    [starters, allActiveItems],
   );
   const [mode, setMode] = useState<SheetMode>("entry");
-  const [itemId, setItemId] = useState(activeItems[0]?.id || "");
+  const [itemId, setItemId] = useState("");
   const item = useMemo(
-    () => activeItems.find((i) => i.id === itemId) || activeItems[0],
-    [activeItems, itemId],
+    () => entryItems.find((i) => i.id === itemId) || entryItems[0],
+    [entryItems, itemId],
   );
   const existing = entries.find((e) => e.itemId === item?.id);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [enablingId, setEnablingId] = useState<string | null>(null);
-  const [itemForm, setItemForm] = useState(EMPTY_ITEM_FORM);
+  const [itemForm, setItemForm] = useState(() => emptyItemForm(defaultWeekday));
   const openedAtRef = useRef(0);
 
   // field states
@@ -100,15 +116,23 @@ export function QuickAddSheet({
   useEffect(() => {
     if (!open) return;
     openedAtRef.current = Date.now();
-    setMode(activeItems.length ? "entry" : "item");
-    setItemForm(EMPTY_ITEM_FORM);
+    setMode(allActiveItems.length ? "entry" : "item");
+    setItemForm(emptyItemForm(isoWeekdayFromDateStr(selectedDate)));
     const preferred =
-      (initialItemId && activeItems.find((i) => i.id === initialItemId)?.id) ||
-      activeItems[0]?.id ||
+      (initialItemId &&
+        entryItems.find((i) => i.id === initialItemId)?.id) ||
+      entryItems[0]?.id ||
       "";
-    if (preferred) setItemId(preferred);
+    setItemId(preferred);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset when sheet opens
   }, [open]);
+
+  // Keep entry selection aligned when the calendar date (and thus weekday filter) changes.
+  useEffect(() => {
+    if (!open || mode !== "entry") return;
+    if (itemId && entryItems.some((i) => i.id === itemId)) return;
+    setItemId(entryItems[0]?.id || "");
+  }, [open, mode, selectedDate, entryItems, itemId]);
 
   useEffect(() => {
     if (!open || !item || mode !== "entry") return;
@@ -183,13 +207,17 @@ export function QuickAddSheet({
         cadence: itemForm.cadence,
         displayZone: itemForm.displayZone,
         fieldType: itemForm.fieldType,
-        fieldSchema: defaultSchema(itemForm.fieldType, t),
+        fieldSchema: withItemWeekday(
+          defaultSchema(itemForm.fieldType, t),
+          itemForm.cadence,
+          itemForm.weekday,
+        ),
         defaultTime: itemForm.defaultTime || null,
         isRecurring: false,
       });
       await refresh();
       setItemId(created.id);
-      setItemForm(EMPTY_ITEM_FORM);
+      setItemForm(emptyItemForm(isoWeekdayFromDateStr(selectedDate)));
       setMode("entry");
     } finally {
       setSaving(false);
@@ -231,7 +259,7 @@ export function QuickAddSheet({
   }
 
   const presetTags = (item?.fieldSchema.presetTags as string[]) || [];
-  const showModeToggle = activeItems.length > 0;
+  const showModeToggle = allActiveItems.length > 0;
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={requestClose}>
@@ -370,6 +398,13 @@ export function QuickAddSheet({
                 <option value="monthly">{t("cadence_monthly")}</option>
               </select>
 
+              {itemForm.cadence === "weekly" ? (
+                <WeekdayPicker
+                  value={itemForm.weekday}
+                  onChange={(weekday) => setItemForm({ ...itemForm, weekday })}
+                />
+              ) : null}
+
               <label className="label">{t("display_zone")}</label>
               <select
                 className="field mb-2"
@@ -410,17 +445,23 @@ export function QuickAddSheet({
         ) : (
           <>
             <label className="label">{t("project")}</label>
-            <select
-              className="field mb-3"
-              value={item?.id}
-              onChange={(e) => setItemId(e.target.value)}
-            >
-              {activeItems.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.icon} {i.name}
-                </option>
-              ))}
-            </select>
+            {entryItems.length === 0 ? (
+              <p className="text-sm text-[var(--text-secondary)] mb-3">
+                {t("no_items_for_weekday")}
+              </p>
+            ) : (
+              <select
+                className="field mb-3"
+                value={item?.id || ""}
+                onChange={(e) => setItemId(e.target.value)}
+              >
+                {entryItems.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.icon} {i.name}
+                  </option>
+                ))}
+              </select>
+            )}
 
             {item?.fieldType === "rating" && (
               <div className="mb-3">
@@ -616,7 +657,7 @@ export function QuickAddSheet({
             <button
               type="button"
               className="pill-btn pill-accent w-full justify-center py-3"
-              disabled={saving || !item}
+              disabled={saving || !item || entryItems.length === 0}
               onClick={() => void saveEntry(speech.listening ? "voice" : "text")}
             >
               {saving ? t("saving") : t("save_entry")}

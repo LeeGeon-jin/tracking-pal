@@ -50,6 +50,7 @@ export interface LocalTrackerItem {
   cadence: Cadence;
   displayZone: DisplayZone;
   fieldType: FieldType;
+  /** Opaque JSON. Weekly items store `weekday: 1..7` (Mon=1 … Sun=7). */
   fieldSchema: Record<string, unknown>;
   defaultTime: string | null;
   isRecurring: boolean;

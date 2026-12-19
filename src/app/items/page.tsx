@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
+import { WeekdayPicker } from "@/components/common/WeekdayPicker";
+import { weekdayLabels } from "@/lib/i18n/format";
 import { getStarterTemplates } from "@/lib/templates/starters";
 import {
   archiveItem,
@@ -12,6 +14,13 @@ import {
   listItems,
   upsertItem,
 } from "@/lib/local/items";
+import { todayStr } from "@/lib/utils/date";
+import {
+  getItemWeekday,
+  isoWeekdayFromDateStr,
+  type IsoWeekday,
+  withItemWeekday,
+} from "@/lib/utils/item-schedule";
 import type { Cadence, DisplayZone, FieldType, LocalTrackerItem } from "@/lib/types";
 import type { MessageKey } from "@/lib/i18n/messages/en";
 
@@ -36,11 +45,15 @@ const FIELD_TYPE_KEYS: Record<FieldType, MessageKey> = {
 };
 
 export default function ItemsPage() {
-  const { ready, refresh } = useApp();
+  const { ready, refresh, selectedDate, account } = useApp();
   const { t, locale } = useI18n();
   const [items, setItems] = useState<LocalTrackerItem[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<LocalTrackerItem | null>(null);
+  const weekdays = useMemo(() => weekdayLabels(locale), [locale]);
+  const defaultWeekday = isoWeekdayFromDateStr(
+    selectedDate || todayStr(account?.timezone),
+  );
   const [form, setForm] = useState({
     name: "",
     icon: "📌",
@@ -50,6 +63,7 @@ export default function ItemsPage() {
     fieldType: "rating" as FieldType,
     defaultTime: "",
     isRecurring: false,
+    weekday: defaultWeekday as IsoWeekday,
   });
 
   const starters = useMemo(() => getStarterTemplates(locale), [locale]);
@@ -73,6 +87,7 @@ export default function ItemsPage() {
       fieldType: "rating",
       defaultTime: "",
       isRecurring: false,
+      weekday: isoWeekdayFromDateStr(selectedDate || todayStr(account?.timezone)),
     });
     setShowForm(true);
   }
@@ -88,12 +103,14 @@ export default function ItemsPage() {
       fieldType: item.fieldType,
       defaultTime: item.defaultTime || "",
       isRecurring: item.isRecurring,
+      weekday: getItemWeekday(item) ?? defaultWeekday,
     });
     setShowForm(true);
   }
 
   async function save() {
     if (!form.name.trim()) return;
+    const baseSchema = editing?.fieldSchema || defaultSchema(form.fieldType, t);
     await upsertItem({
       id: editing?.id,
       name: form.name.trim(),
@@ -102,7 +119,7 @@ export default function ItemsPage() {
       cadence: form.cadence,
       displayZone: form.displayZone,
       fieldType: form.fieldType,
-      fieldSchema: editing?.fieldSchema || defaultSchema(form.fieldType, t),
+      fieldSchema: withItemWeekday(baseSchema, form.cadence, form.weekday),
       defaultTime: form.defaultTime || null,
       isRecurring: form.isRecurring,
       isArchived: editing?.isArchived || false,
@@ -112,8 +129,17 @@ export default function ItemsPage() {
     await refresh();
   }
 
-  function cadenceLabel(c: Cadence) {
-    return c === "daily" ? t("cadence_daily") : c === "weekly" ? t("cadence_weekly") : t("cadence_monthly");
+  function cadenceLabel(item: LocalTrackerItem) {
+    const base =
+      item.cadence === "daily"
+        ? t("cadence_daily")
+        : item.cadence === "weekly"
+          ? t("cadence_weekly")
+          : t("cadence_monthly");
+    if (item.cadence !== "weekly") return base;
+    const wd = getItemWeekday(item);
+    if (!wd) return base;
+    return `${base} · ${weekdays[wd - 1]}`;
   }
   function zoneLabel(z: DisplayZone) {
     return z === "all_day" ? t("zone_all_day") : t("zone_timeline");
@@ -153,7 +179,7 @@ export default function ItemsPage() {
                     </span>
                   </div>
                   <div className="text-xs text-[var(--text-secondary)] mt-1">
-                    {cadenceLabel(item.cadence)} · {zoneLabel(item.displayZone)} ·{" "}
+                    {cadenceLabel(item)} · {zoneLabel(item.displayZone)} ·{" "}
                     {fieldLabel(item.fieldType)}
                     {item.defaultTime ? ` · ${item.defaultTime}` : ""}
                   </div>
@@ -282,6 +308,12 @@ export default function ItemsPage() {
               <option value="weekly">{t("cadence_weekly")}</option>
               <option value="monthly">{t("cadence_monthly")}</option>
             </select>
+            {form.cadence === "weekly" ? (
+              <WeekdayPicker
+                value={form.weekday}
+                onChange={(weekday) => setForm({ ...form, weekday })}
+              />
+            ) : null}
             <label className="label">{t("display_zone")}</label>
             <select
               className="field mb-2"
