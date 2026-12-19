@@ -215,7 +215,7 @@ export default function SettingsPage() {
           <p className="text-sm text-[var(--text-secondary)] mb-2">
             {t("current_city", { city: account?.defaultCity || t("not_set") })}
             {account?.defaultLat != null
-              ? ` (${account.defaultLat.toFixed(2)}, ${account.defaultLon?.toFixed(2)})`
+              ? ` (${account.defaultLat.toFixed(4)}, ${account.defaultLon?.toFixed(4)})`
               : ""}
           </p>
           <div className="flex gap-2 mb-2">
@@ -224,11 +224,24 @@ export default function SettingsPage() {
               placeholder={t("search_city")}
               value={cityQ}
               onChange={(e) => setCityQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  void (async () => {
+                    const res = await fetch(
+                      `/api/weather/search?q=${encodeURIComponent(cityQ)}&locale=${encodeURIComponent(locale)}`,
+                    );
+                    const data = (await res.json()) as { cities: typeof cities };
+                    setCities(data.cities || []);
+                  })();
+                }
+              }}
             />
             <button
               className="pill-btn"
               onClick={async () => {
-                const res = await fetch(`/api/weather?q=${encodeURIComponent(cityQ)}`);
+                const res = await fetch(
+                  `/api/weather/search?q=${encodeURIComponent(cityQ)}&locale=${encodeURIComponent(locale)}`,
+                );
                 const data = (await res.json()) as { cities: typeof cities };
                 setCities(data.cities || []);
               }}
@@ -239,7 +252,7 @@ export default function SettingsPage() {
           <div className="space-y-2 mb-2">
             {cities.map((c) => (
               <button
-                key={`${c.latitude}-${c.longitude}`}
+                key={`${c.latitude}-${c.longitude}-${c.label}`}
                 className="pill-row w-full text-left"
                 onClick={async () => {
                   await applyCitySelection(c);

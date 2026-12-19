@@ -75,12 +75,13 @@ export async function applyCitySelection(city: {
   latitude: number;
   longitude: number;
 }) {
+  // Persist exact GPS (no city-center snapping). Weather API rounds to 4 decimals on fetch.
   await updateLocalAccount({
     defaultCity: city.name,
     defaultLat: city.latitude,
     defaultLon: city.longitude,
   });
-  // Clear weather so it refetches for new city
+  // Invalidate cached daily weather so the new suburb's temps load immediately
   const account = await ensureLocalAccount();
   const all = await getLocalDb().weather.where("accountId").equals(account.id).toArray();
   await getLocalDb().weather.bulkDelete(all.map((w) => w.id));

@@ -10,11 +10,12 @@ interface CityResult {
   latitude: number;
   longitude: number;
   label: string;
+  postcode?: string;
 }
 
 export function CitySetupModal() {
   const { cityPrompt, setCityPrompt, refresh, requestGeolocation } = useApp();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<CityResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -24,7 +25,9 @@ export function CitySetupModal() {
   async function search() {
     setLoading(true);
     try {
-      const res = await fetch(`/api/weather?q=${encodeURIComponent(q)}`);
+      const res = await fetch(
+        `/api/weather/search?q=${encodeURIComponent(q)}&locale=${encodeURIComponent(locale)}`,
+      );
       const data = (await res.json()) as { cities: CityResult[] };
       setResults(data.cities || []);
     } finally {
@@ -72,7 +75,7 @@ export function CitySetupModal() {
         </div>
         <ul className="space-y-2 max-h-48 overflow-auto mb-4">
           {results.map((c) => (
-            <li key={`${c.latitude}-${c.longitude}`}>
+            <li key={`${c.latitude}-${c.longitude}-${c.label}`}>
               <button
                 type="button"
                 className="w-full text-left pill-row"
