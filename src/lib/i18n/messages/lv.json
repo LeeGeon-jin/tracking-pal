@@ -40,6 +40,8 @@
   "not_recorded": "Nav minēta",
   "recorded": "Ierakstīts",
   "quick_add": "Ātrā ievade",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Vēl nav neviena izsekojamā vienuma. Iespējojiet veidni vai izveidojiet to lapā \"Vienumi\".",
   "project": "Postenis",
   "score": "Rezultāts {n}",

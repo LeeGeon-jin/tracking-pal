@@ -40,6 +40,8 @@
   "not_recorded": "Không có lối vào",
   "recorded": "Ghi ch",
   "quick_add": "Nhập nhanh",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Chưa có mục nào để theo dõi. Bật một mẫu hoặc tạo mẫu trên trang Mục.",
   "project": "Hạng mục",
   "score": "Điểm {n}",

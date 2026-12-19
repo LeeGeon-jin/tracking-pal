@@ -40,6 +40,8 @@
   "not_recorded": "Ej ifylld",
   "recorded": "Registrerad",
   "quick_add": "Snabbinmatning",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Inga spårningsobjekt ännu. Aktivera en mall eller skapa en på sidan Artiklar.",
   "project": "Post",
   "score": "Poäng {n}",

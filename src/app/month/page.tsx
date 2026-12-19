@@ -46,7 +46,7 @@ export default function MonthPage() {
   }, [anchor, ready]);
 
   return (
-    <div className="page-scroll safe-top">
+    <div className="page-scroll has-floating-nav safe-top">
       <header className="cal-header">
         <Link href="/" className="pill-btn">
           ← {t("week_view")}

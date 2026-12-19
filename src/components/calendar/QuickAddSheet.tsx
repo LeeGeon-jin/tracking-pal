@@ -1,12 +1,50 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
-import { upsertEntry } from "@/lib/local/items";
+import { enableTemplate, upsertEntry, upsertItem } from "@/lib/local/items";
+import { getStarterTemplates } from "@/lib/templates/starters";
 import { minutesBetween } from "@/lib/utils/date";
 import { useSpeech } from "@/hooks/useSpeech";
-import type { LocalTrackerItem } from "@/lib/types";
+import type { Cadence, DisplayZone, FieldType, LocalTrackerItem } from "@/lib/types";
+import type { StarterTemplate } from "@/lib/templates/starters";
+import type { MessageKey } from "@/lib/i18n/messages/en";
+
+type SheetMode = "entry" | "item";
+
+const FIELD_TYPES: FieldType[] = [
+  "time_blocks",
+  "number",
+  "rating",
+  "boolean_check",
+  "tags",
+  "text",
+  "composite",
+];
+
+const FIELD_TYPE_KEYS: Record<FieldType, MessageKey> = {
+  time_blocks: "field_time_blocks",
+  number: "field_number",
+  rating: "field_rating",
+  boolean_check: "field_boolean_check",
+  tags: "field_tags",
+  text: "field_text",
+  composite: "field_composite",
+};
+
+const ICON_PRESETS = ["📌", "⭐", "💪", "😴", "🤧", "🧠", "💰", "🏃", "📚", "☕"];
+const COLOR_PRESETS = ["#0A84FF", "#5E5CE6", "#FF9F0A", "#30D158", "#FF453A", "#64D2FF", "#BF5AF2"];
+
+const EMPTY_ITEM_FORM = {
+  name: "",
+  icon: "📌",
+  color: "#0A84FF",
+  cadence: "daily" as Cadence,
+  displayZone: "all_day" as DisplayZone,
+  fieldType: "rating" as FieldType,
+  defaultTime: "",
+};
 
 export function QuickAddSheet({
   open,
@@ -16,8 +54,10 @@ export function QuickAddSheet({
   onClose: () => void;
 }) {
   const { items, selectedDate, refresh, entries } = useApp();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const activeItems = items.filter((i) => !i.isArchived);
+  const starters = useMemo(() => getStarterTemplates(locale), [locale]);
+  const [mode, setMode] = useState<SheetMode>("entry");
   const [itemId, setItemId] = useState(activeItems[0]?.id || "");
   const item = useMemo(
     () => activeItems.find((i) => i.id === itemId) || activeItems[0],
@@ -26,6 +66,9 @@ export function QuickAddSheet({
   const existing = entries.find((e) => e.itemId === item?.id);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [enablingId, setEnablingId] = useState<string | null>(null);
+  const [itemForm, setItemForm] = useState(EMPTY_ITEM_FORM);
+  const openedAtRef = useRef(0);
 
   // field states
   const [score, setScore] = useState(3);
@@ -43,7 +86,16 @@ export function QuickAddSheet({
   });
 
   useEffect(() => {
-    if (!open || !item) return;
+    if (!open) return;
+    openedAtRef.current = Date.now();
+    setMode(activeItems.length ? "entry" : "item");
+    setItemForm(EMPTY_ITEM_FORM);
+    if (activeItems[0]) setItemId(activeItems[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reset when sheet opens
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !item || mode !== "entry") return;
     setItemId(item.id);
     setNote(existing?.note || "");
     const v = existing?.valueJson || {};
@@ -63,11 +115,16 @@ export function QuickAddSheet({
     const comp: Record<string, number> = {};
     for (const f of fields) comp[f.key] = Number(v[f.key] ?? 3);
     setComposite(comp);
-  }, [open, item, existing]);
+  }, [open, item, existing, mode]);
 
   if (!open) return null;
 
-  async function save(inputMethod: "text" | "voice" = "text") {
+  function requestClose() {
+    if (Date.now() - openedAtRef.current < 350) return;
+    onClose();
+  }
+
+  async function saveEntry(inputMethod: "text" | "voice" = "text") {
     if (!item) return;
     setSaving(true);
     try {
@@ -87,8 +144,44 @@ export function QuickAddSheet({
     }
   }
 
-  function buildValue(item: LocalTrackerItem): Record<string, unknown> {
-    switch (item.fieldType) {
+  async function enableStarter(template: StarterTemplate) {
+    setEnablingId(template.id);
+    try {
+      const created = await enableTemplate(template);
+      await refresh();
+      setItemId(created.id);
+      setMode("entry");
+    } finally {
+      setEnablingId(null);
+    }
+  }
+
+  async function saveNewItem() {
+    if (!itemForm.name.trim()) return;
+    setSaving(true);
+    try {
+      const created = await upsertItem({
+        name: itemForm.name.trim(),
+        icon: itemForm.icon || "📌",
+        color: itemForm.color,
+        cadence: itemForm.cadence,
+        displayZone: itemForm.displayZone,
+        fieldType: itemForm.fieldType,
+        fieldSchema: defaultSchema(itemForm.fieldType, t),
+        defaultTime: itemForm.defaultTime || null,
+        isRecurring: false,
+      });
+      await refresh();
+      setItemId(created.id);
+      setItemForm(EMPTY_ITEM_FORM);
+      setMode("entry");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function buildValue(target: LocalTrackerItem): Record<string, unknown> {
+    switch (target.fieldType) {
       case "time_blocks": {
         const totalMinutes = blocks.reduce(
           (s, b) => s + minutesBetween(b.start, b.end),
@@ -99,13 +192,13 @@ export function QuickAddSheet({
       case "number":
         return {
           value: Number(numberValue) || 0,
-          unit: item.fieldSchema.unit || "",
+          unit: target.fieldSchema.unit || "",
           tags,
         };
       case "rating":
         return {
           score,
-          max: item.fieldSchema.max || 5,
+          max: target.fieldSchema.max || 5,
           tags,
         };
       case "boolean_check":
@@ -122,19 +215,177 @@ export function QuickAddSheet({
   }
 
   const presetTags = (item?.fieldSchema.presetTags as string[]) || [];
+  const showModeToggle = activeItems.length > 0;
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="sheet sheet-tall" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" role="presentation" onClick={requestClose}>
+      <div
+        className="sheet sheet-tall"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("quick_add")}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold">{t("quick_add")}</h2>
-          <button className="text-[var(--accent)]" onClick={onClose}>
+          <button type="button" className="text-[var(--accent)]" onClick={onClose}>
             {t("close")}
           </button>
         </div>
 
-        {!activeItems.length ? (
-          <p className="text-sm text-[var(--text-secondary)]">{t("no_items_hint")}</p>
+        {showModeToggle && (
+          <div className="segmented mb-3" role="tablist" aria-label={t("quick_add")}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "entry"}
+              className={mode === "entry" ? "segmented-on" : undefined}
+              onClick={() => setMode("entry")}
+            >
+              {t("mode_add_entry")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "item"}
+              className={mode === "item" ? "segmented-on" : undefined}
+              onClick={() => setMode("item")}
+            >
+              {t("new_item")}
+            </button>
+          </div>
+        )}
+
+        {mode === "item" ? (
+          <div className="space-y-3">
+            <p className="text-sm text-[var(--text-secondary)]">{t("no_items_hint")}</p>
+
+            <div>
+              <p className="label mb-2">{t("templates_title")}</p>
+              <ul className="space-y-2">
+                {starters.map((tpl) => (
+                  <li key={tpl.id}>
+                    <button
+                      type="button"
+                      className="w-full text-left pill-row flex items-center gap-2"
+                      disabled={enablingId === tpl.id}
+                      onClick={() => void enableStarter(tpl)}
+                    >
+                      <span className="text-xl leading-none">{tpl.icon}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block font-medium truncate">{tpl.name}</span>
+                        <span className="block text-xs text-[var(--text-secondary)] truncate">
+                          {tpl.description}
+                        </span>
+                      </span>
+                      <span className="text-[var(--accent)] text-sm shrink-0">
+                        {enablingId === tpl.id ? "…" : t("enable")}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-1 border-t border-[var(--border)]">
+              <p className="label mb-2 mt-2">{t("create_custom_item")}</p>
+              <label className="label">{t("name")}</label>
+              <input
+                className="field mb-2"
+                value={itemForm.name}
+                placeholder={t("name")}
+                onChange={(e) => setItemForm({ ...itemForm, name: e.target.value })}
+              />
+
+              <label className="label">{t("icon")}</label>
+              <div className="flex flex-wrap gap-2 mb-2">
+                {ICON_PRESETS.map((icon) => (
+                  <button
+                    key={icon}
+                    type="button"
+                    className={`chip ${itemForm.icon === icon ? "chip-on" : ""}`}
+                    onClick={() => setItemForm({ ...itemForm, icon })}
+                  >
+                    {icon}
+                  </button>
+                ))}
+              </div>
+              <input
+                className="field mb-2"
+                value={itemForm.icon}
+                onChange={(e) => setItemForm({ ...itemForm, icon: e.target.value })}
+              />
+
+              <label className="label">{t("color")}</label>
+              <div className="flex flex-wrap gap-2 mb-2 items-center">
+                {COLOR_PRESETS.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    aria-label={color}
+                    className={`color-swatch ${itemForm.color === color ? "color-swatch-on" : ""}`}
+                    style={{ background: color }}
+                    onClick={() => setItemForm({ ...itemForm, color })}
+                  />
+                ))}
+                <input
+                  className="field w-14 p-1 h-9"
+                  type="color"
+                  value={itemForm.color}
+                  onChange={(e) => setItemForm({ ...itemForm, color: e.target.value })}
+                />
+              </div>
+
+              <label className="label">{t("cadence")}</label>
+              <select
+                className="field mb-2"
+                value={itemForm.cadence}
+                onChange={(e) =>
+                  setItemForm({ ...itemForm, cadence: e.target.value as Cadence })
+                }
+              >
+                <option value="daily">{t("cadence_daily")}</option>
+                <option value="weekly">{t("cadence_weekly")}</option>
+                <option value="monthly">{t("cadence_monthly")}</option>
+              </select>
+
+              <label className="label">{t("display_zone")}</label>
+              <select
+                className="field mb-2"
+                value={itemForm.displayZone}
+                onChange={(e) =>
+                  setItemForm({ ...itemForm, displayZone: e.target.value as DisplayZone })
+                }
+              >
+                <option value="all_day">{t("zone_all_day")}</option>
+                <option value="timeline">{t("zone_timeline")}</option>
+              </select>
+
+              <label className="label">{t("field_type")}</label>
+              <select
+                className="field mb-3"
+                value={itemForm.fieldType}
+                onChange={(e) =>
+                  setItemForm({ ...itemForm, fieldType: e.target.value as FieldType })
+                }
+              >
+                {FIELD_TYPES.map((f) => (
+                  <option key={f} value={f}>
+                    {t(FIELD_TYPE_KEYS[f])}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                className="pill-btn pill-accent w-full justify-center py-3"
+                disabled={saving || !itemForm.name.trim()}
+                onClick={() => void saveNewItem()}
+              >
+                {saving ? t("saving") : t("save")}
+              </button>
+            </div>
+          </div>
         ) : (
           <>
             <label className="label">{t("project")}</label>
@@ -237,6 +488,7 @@ export function QuickAddSheet({
                     />
                     {blocks.length > 1 && (
                       <button
+                        type="button"
                         className="text-[var(--danger)]"
                         onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}
                       >
@@ -246,6 +498,7 @@ export function QuickAddSheet({
                   </div>
                 ))}
                 <button
+                  type="button"
                   className="text-sm text-[var(--accent)]"
                   onClick={() => setBlocks([...blocks, { start: "13:00", end: "14:00" }])}
                 >
@@ -298,6 +551,7 @@ export function QuickAddSheet({
                       const on = tags.includes(tag);
                       return (
                         <button
+                          type="button"
                           key={tag}
                           className={`chip ${on ? "chip-on" : ""}`}
                           onClick={() =>
@@ -321,6 +575,7 @@ export function QuickAddSheet({
             />
             <div className="flex items-center gap-2 mb-4">
               <button
+                type="button"
                 className={`pill-btn ${speech.listening ? "pill-accent" : ""}`}
                 onClick={() => {
                   if (speech.listening) speech.stop();
@@ -338,9 +593,10 @@ export function QuickAddSheet({
             </div>
 
             <button
+              type="button"
               className="pill-btn pill-accent w-full justify-center py-3"
               disabled={saving || !item}
-              onClick={() => void save(speech.listening ? "voice" : "text")}
+              onClick={() => void saveEntry(speech.listening ? "voice" : "text")}
             >
               {saving ? t("saving") : t("save_entry")}
             </button>
@@ -349,4 +605,21 @@ export function QuickAddSheet({
       </div>
     </div>
   );
+}
+
+function defaultSchema(
+  ft: FieldType,
+  tr: (key: MessageKey, vars?: Record<string, string | number>) => string,
+): Record<string, unknown> {
+  if (ft === "rating") return { max: 5 };
+  if (ft === "number") return { unit: "", allowDecimals: true };
+  if (ft === "time_blocks") return { allowMultiple: true, qualityMax: 5 };
+  if (ft === "composite")
+    return {
+      fields: [
+        { key: "a", label: tr("dim_a"), type: "rating", max: 5 },
+        { key: "b", label: tr("dim_b"), type: "rating", max: 5 },
+      ],
+    };
+  return {};
 }

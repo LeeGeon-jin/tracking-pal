@@ -40,6 +40,8 @@
   "not_recorded": "기록 없음",
   "recorded": "기록됨",
   "quick_add": "빠른 입력",
+  "mode_add_entry": "기록",
+  "create_custom_item": "또는 직접 만들기",
   "no_items_hint": "추적 항목이 없습니다. 템플릿을 켜거나 항목 페이지에서 만드세요.",
   "project": "항목",
   "score": "점수 {n}",

@@ -40,6 +40,8 @@
   "not_recorded": "Brak wpisu",
   "recorded": "Zapisano",
   "quick_add": "Szybki wpis",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Brak elementów śledzenia. Włącz szablon lub utwórz go na stronie Elementy.",
   "project": "Element",
   "score": "Ocena {n}",

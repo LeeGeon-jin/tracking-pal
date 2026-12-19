@@ -12,7 +12,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { FloatingNav } from "@/components/calendar/FloatingNav";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
 import {
@@ -98,7 +97,7 @@ export default function ItemDetailPage() {
   }
 
   return (
-    <div className="page-scroll safe-top" style={{ paddingBottom: 120 }}>
+    <div className="page-scroll safe-top">
       <header className="cal-header">
         <Link href="/items" className="pill-btn">
           ← {t("items")}
@@ -286,7 +285,6 @@ export default function ItemDetailPage() {
       )}
 
       {toast && <div className="toast">{toast}</div>}
-      <FloatingNav />
     </div>
   );
 }

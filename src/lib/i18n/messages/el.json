@@ -40,6 +40,8 @@
   "not_recorded": "καμία καταχώριση",
   "recorded": "Καταγράφηκε",
   "quick_add": "Γρήγορη καταχώριση",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Δεν υπάρχουν ακόμη στοιχεία παρακολούθησης. Ενεργοποιήστε ένα πρότυπο ή δημιουργήστε ένα στη σελίδα «Στοιχεία».",
   "project": "Είδος",
   "score": "Βαθμολογία {n}",

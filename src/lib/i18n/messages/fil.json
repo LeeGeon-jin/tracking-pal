@@ -40,6 +40,8 @@
   "not_recorded": "",
   "recorded": "batay sa web",
   "quick_add": "Mabilis na pag-enter",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Wala pang ina-track na item. I-enable ang template o gumawa nito sa page ng mga Item.",
   "project": "Item",
   "score": "Score {n}",

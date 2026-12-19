@@ -40,6 +40,8 @@
   "not_recorded": "ห้ามเข้า",
   "recorded": "บันทึกแล้ว",
   "quick_add": "การป้อนข้อมูลด่วน",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "ยังไม่มีรายการที่ติดตาม เปิดใช้งานเทมเพลตหรือสร้างเทมเพลตในหน้า \"รายการ\"",
   "project": "รายการ",
   "score": "คะแนน {n}",

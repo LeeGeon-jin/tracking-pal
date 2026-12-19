@@ -13,7 +13,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
     <AppProvider>
       <div className="app-frame">
         <div className="phone-shell">
-          {children}
+          <div className="phone-shell-body">{children}</div>
           <CitySetupModal />
         </div>
       </div>

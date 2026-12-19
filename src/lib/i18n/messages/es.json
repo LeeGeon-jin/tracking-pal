@@ -40,6 +40,8 @@
   "not_recorded": "Sin registro",
   "recorded": "Registrado",
   "quick_add": "Entrada rápida",
+  "mode_add_entry": "Registrar",
+  "create_custom_item": "O crea el tuyo",
   "no_items_hint": "Aún no hay elementos de seguimiento. Activa una plantilla o crea una en la página Elementos.",
   "project": "Elemento",
   "score": "Puntuación {n}",

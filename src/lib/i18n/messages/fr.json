@@ -40,6 +40,8 @@
   "not_recorded": "Aucune saisie",
   "recorded": "Enregistré",
   "quick_add": "Saisie rapide",
+  "mode_add_entry": "Ajouter",
+  "create_custom_item": "Ou créez le vôtre",
   "no_items_hint": "Aucun élément de suivi. Activez un modèle ou créez-en un dans la page Éléments.",
   "project": "Élément",
   "score": "Note {n}",

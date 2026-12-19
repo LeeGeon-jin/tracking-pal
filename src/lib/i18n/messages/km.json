@@ -40,6 +40,8 @@
   "not_recorded": "គ្មានច្រកចូល",
   "recorded": "បានថតទុក",
   "quick_add": "ការបញ្ចូលរហ័ស",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "មិនទាន់មានធាតុតាមដាននៅឡើយទេ។ បើកដំណើរការគំរូ ឬបង្កើតគំរូមួយនៅលើទំព័រធាតុ។",
   "project": "រាយមុខទំនិញ",
   "score": "ពិន្ទុ {n}",

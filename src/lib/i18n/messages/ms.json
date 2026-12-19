@@ -40,6 +40,8 @@
   "not_recorded": "Dilarang Masuk",
   "recorded": "Dirakam",
   "quick_add": "Kemasukan pantas",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Belum ada item penjejakan. Dayakan templat atau cipta templat pada halaman Item.",
   "project": "Butiran",
   "score": "Skor {n}",

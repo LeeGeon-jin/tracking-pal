@@ -40,6 +40,8 @@
   "not_recorded": "nu sunt înregistrări",
   "recorded": "Youtube Private Înregistrate Eveniment",
   "quick_add": "Introducere rapidă",
+  "mode_add_entry": "Add entry",
+  "create_custom_item": "Or create your own",
   "no_items_hint": "Încă nu există elemente de urmărit. Activați un șablon sau creați unul pe pagina Articole.",
   "project": "Articol",
   "score": "Scor {n}",
