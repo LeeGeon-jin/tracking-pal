@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
-import { upsertEntry } from "@/lib/local/items";
+import { enableTemplate, upsertEntry } from "@/lib/local/items";
+import { getStarterTemplates } from "@/lib/templates/starters";
 import { minutesBetween } from "@/lib/utils/date";
 import { useSpeech } from "@/hooks/useSpeech";
 import type { LocalTrackerItem } from "@/lib/types";
+import type { StarterTemplate } from "@/lib/templates/starters";
 
 export function QuickAddSheet({
   open,
@@ -16,8 +19,9 @@ export function QuickAddSheet({
   onClose: () => void;
 }) {
   const { items, selectedDate, refresh, entries } = useApp();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const activeItems = items.filter((i) => !i.isArchived);
+  const starters = useMemo(() => getStarterTemplates(locale).slice(0, 4), [locale]);
   const [itemId, setItemId] = useState(activeItems[0]?.id || "");
   const item = useMemo(
     () => activeItems.find((i) => i.id === itemId) || activeItems[0],
@@ -26,6 +30,8 @@ export function QuickAddSheet({
   const existing = entries.find((e) => e.itemId === item?.id);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [enablingId, setEnablingId] = useState<string | null>(null);
+  const openedAtRef = useRef(0);
 
   // field states
   const [score, setScore] = useState(3);
@@ -41,6 +47,11 @@ export function QuickAddSheet({
   const speech = useSpeech((text, isFinal) => {
     if (isFinal) setNote((prev) => (prev ? `${prev}${text}` : text));
   });
+
+  useEffect(() => {
+    if (!open) return;
+    openedAtRef.current = Date.now();
+  }, [open]);
 
   useEffect(() => {
     if (!open || !item) return;
@@ -67,6 +78,13 @@ export function QuickAddSheet({
 
   if (!open) return null;
 
+  function requestClose() {
+    // Ignore backdrop dismiss for a short window after open so iOS Safari
+    // ghost clicks / the same tap that opened the sheet don't instantly close it.
+    if (Date.now() - openedAtRef.current < 350) return;
+    onClose();
+  }
+
   async function save(inputMethod: "text" | "voice" = "text") {
     if (!item) return;
     setSaving(true);
@@ -84,6 +102,17 @@ export function QuickAddSheet({
       onClose();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function enableStarter(template: StarterTemplate) {
+    setEnablingId(template.id);
+    try {
+      const created = await enableTemplate(template);
+      await refresh();
+      setItemId(created.id);
+    } finally {
+      setEnablingId(null);
     }
   }
 
@@ -124,17 +153,58 @@ export function QuickAddSheet({
   const presetTags = (item?.fieldSchema.presetTags as string[]) || [];
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="sheet sheet-tall" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" role="presentation" onClick={requestClose}>
+      <div
+        className="sheet sheet-tall"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("quick_add")}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold">{t("quick_add")}</h2>
-          <button className="text-[var(--accent)]" onClick={onClose}>
+          <button type="button" className="text-[var(--accent)]" onClick={onClose}>
             {t("close")}
           </button>
         </div>
 
         {!activeItems.length ? (
-          <p className="text-sm text-[var(--text-secondary)]">{t("no_items_hint")}</p>
+          <div className="space-y-3">
+            <p className="text-sm text-[var(--text-secondary)]">{t("no_items_hint")}</p>
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">
+              {t("templates_title")}
+            </p>
+            <ul className="space-y-2">
+              {starters.map((tpl) => (
+                <li key={tpl.id}>
+                  <button
+                    type="button"
+                    className="w-full text-left pill-row flex items-center gap-2"
+                    disabled={enablingId === tpl.id}
+                    onClick={() => void enableStarter(tpl)}
+                  >
+                    <span className="text-xl leading-none">{tpl.icon}</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-medium truncate">{tpl.name}</span>
+                      <span className="block text-xs text-[var(--text-secondary)] truncate">
+                        {tpl.description}
+                      </span>
+                    </span>
+                    <span className="text-[var(--accent)] text-sm shrink-0">
+                      {enablingId === tpl.id ? "…" : t("enable")}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/items"
+              className="pill-btn pill-accent w-full justify-center py-3"
+              onClick={onClose}
+            >
+              {t("items")}
+            </Link>
+          </div>
         ) : (
           <>
             <label className="label">{t("project")}</label>
@@ -237,6 +307,7 @@ export function QuickAddSheet({
                     />
                     {blocks.length > 1 && (
                       <button
+                        type="button"
                         className="text-[var(--danger)]"
                         onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}
                       >
@@ -246,6 +317,7 @@ export function QuickAddSheet({
                   </div>
                 ))}
                 <button
+                  type="button"
                   className="text-sm text-[var(--accent)]"
                   onClick={() => setBlocks([...blocks, { start: "13:00", end: "14:00" }])}
                 >
@@ -298,6 +370,7 @@ export function QuickAddSheet({
                       const on = tags.includes(tag);
                       return (
                         <button
+                          type="button"
                           key={tag}
                           className={`chip ${on ? "chip-on" : ""}`}
                           onClick={() =>
@@ -321,6 +394,7 @@ export function QuickAddSheet({
             />
             <div className="flex items-center gap-2 mb-4">
               <button
+                type="button"
                 className={`pill-btn ${speech.listening ? "pill-accent" : ""}`}
                 onClick={() => {
                   if (speech.listening) speech.stop();
@@ -338,6 +412,7 @@ export function QuickAddSheet({
             </div>
 
             <button
+              type="button"
               className="pill-btn pill-accent w-full justify-center py-3"
               disabled={saving || !item}
               onClick={() => void save(speech.listening ? "voice" : "text")}

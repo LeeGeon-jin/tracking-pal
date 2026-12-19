@@ -45,13 +45,23 @@ export function CalendarHome() {
             <ListIcon />
           </Link>
           <button
+            type="button"
             className="icon-btn"
             aria-label={t("search")}
             onClick={() => setSearchOpen((v) => !v)}
           >
             <SearchIcon />
           </button>
-          <button className="icon-btn" aria-label={t("add")} onClick={() => setAddOpen(true)}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t("add")}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setAddOpen(true);
+            }}
+          >
             <PlusIcon />
           </button>
         </div>

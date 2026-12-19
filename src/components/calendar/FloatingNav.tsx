@@ -15,6 +15,7 @@ export function FloatingNav() {
   return (
     <div className="floating-nav safe-bottom">
       <button
+        type="button"
         className="pill-btn floating-pill"
         onClick={() => setSelectedDate(todayStr(account?.timezone))}
       >
