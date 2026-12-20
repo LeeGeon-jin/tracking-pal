@@ -1,4 +1,4 @@
-import { minutesBetween } from "@/lib/utils/date";
+import { minutesBetween, parseDateStr } from "@/lib/utils/date";
 import type { LocalDailyWeather, LocalTrackerEntry, LocalTrackerItem } from "@/lib/types";
 
 export type RangeKey = "7d" | "30d" | "90d" | "all";
@@ -13,6 +13,21 @@ export function filterByRange(
   cutoff.setDate(cutoff.getDate() - (days - 1));
   const cut = cutoff.toISOString().slice(0, 10);
   return entries.filter((e) => e.entryDate >= cut);
+}
+
+export function filterByDateRange(
+  entries: LocalTrackerEntry[],
+  start: string,
+  end: string,
+): LocalTrackerEntry[] {
+  return entries.filter((e) => e.entryDate >= start && e.entryDate <= end && !e.deletedAt);
+}
+
+export function daysBetweenInclusive(start: string, end: string): number {
+  const a = parseDateStr(start).getTime();
+  const b = parseDateStr(end).getTime();
+  if (Number.isNaN(a) || Number.isNaN(b) || b < a) return 1;
+  return Math.floor((b - a) / 86400000) + 1;
 }
 
 export function computeStreak(dates: string[]): number {
@@ -74,14 +89,12 @@ export interface ItemAnalytics {
   series: { date: string; value: number | null }[];
 }
 
-export function analyzeItem(
+function buildItemAnalytics(
   item: LocalTrackerItem,
-  entries: LocalTrackerEntry[],
-  range: RangeKey,
+  filtered: LocalTrackerEntry[],
+  rangeDays: number,
 ): ItemAnalytics {
-  const filtered = filterByRange(entries, range);
   const dates = filtered.map((e) => e.entryDate);
-  const rangeDays = range === "all" ? Math.max(dates.length, 1) : range === "7d" ? 7 : range === "30d" ? 30 : 90;
   const nums = filtered
     .map((e) => extractNumeric(e, item))
     .filter((n): n is number => n !== null);
@@ -106,6 +119,59 @@ export function analyzeItem(
     average,
     total,
     series,
+  };
+}
+
+export function analyzeItem(
+  item: LocalTrackerItem,
+  entries: LocalTrackerEntry[],
+  range: RangeKey,
+): ItemAnalytics {
+  const filtered = filterByRange(entries, range);
+  const rangeDays =
+    range === "all" ? Math.max(filtered.length, 1) : range === "7d" ? 7 : range === "30d" ? 30 : 90;
+  return buildItemAnalytics(item, filtered, rangeDays);
+}
+
+/** Analytics for an explicit calendar date range (weekly / monthly / custom). */
+export function analyzeItemInDateRange(
+  item: LocalTrackerItem,
+  entries: LocalTrackerEntry[],
+  start: string,
+  end: string,
+): ItemAnalytics {
+  const filtered = filterByDateRange(entries, start, end);
+  return buildItemAnalytics(item, filtered, daysBetweenInclusive(start, end));
+}
+
+export interface CrossItemOverview {
+  activeItems: number;
+  entryCount: number;
+  uniqueDays: number;
+  periodDays: number;
+  coverage: number;
+}
+
+export function computeCrossItemOverview(
+  items: LocalTrackerItem[],
+  entries: LocalTrackerEntry[],
+  start: string,
+  end: string,
+): CrossItemOverview {
+  const active = items.filter((i) => !i.isArchived);
+  const ids = new Set(active.map((i) => i.id));
+  const filtered = filterByDateRange(entries, start, end).filter((e) => ids.has(e.itemId));
+  const uniqueDays = new Set(filtered.map((e) => e.entryDate)).size;
+  const periodDays = daysBetweenInclusive(start, end);
+  return {
+    activeItems: active.length,
+    entryCount: filtered.length,
+    uniqueDays,
+    periodDays,
+    coverage: coverageRate(
+      filtered.map((e) => e.entryDate),
+      periodDays,
+    ),
   };
 }
 
