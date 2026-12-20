@@ -16,9 +16,11 @@ export function AllDayStrip({
   const { selectedDate, items, entries, weather, account } = useApp();
   const { t, locale } = useI18n();
   const dayWeather = weather.find((w) => w.weatherDate === selectedDate);
-  const allDayItems = items.filter(
-    (i) => i.displayZone === "all_day" && isItemShownOnDate(i, selectedDate),
-  );
+  const allDayItems = items.filter((i) => {
+    if (i.displayZone !== "all_day") return false;
+    const hasEntry = entries.some((e) => e.itemId === i.id);
+    return isItemShownOnDate(i, selectedDate, { hasEntry });
+  });
 
   return (
     <div className="allday-strip">

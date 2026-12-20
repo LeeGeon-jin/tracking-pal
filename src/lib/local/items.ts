@@ -4,10 +4,16 @@ import { v4 as uuidv4 } from "uuid";
 import { getLocalDb } from "./dexie";
 import { ensureLocalAccount } from "./account";
 import type { LocalTrackerEntry, LocalTrackerItem } from "@/lib/types";
-import type { StarterTemplate } from "@/lib/templates/starters";
+import {
+  getStarterTemplates,
+  REMOVED_STARTER_TEMPLATE_IDS,
+  type StarterTemplate,
+} from "@/lib/templates/starters";
+import { sanitizeFieldSchema } from "@/lib/utils/item-schedule";
 
 export async function listItems(includeArchived = false): Promise<LocalTrackerItem[]> {
   const account = await ensureLocalAccount();
+  await cleanupUntouchedRemovedStarters();
   const all = await getLocalDb().items.where("accountId").equals(account.id).toArray();
   return all
     .filter((i) => includeArchived || !i.isArchived)
@@ -34,7 +40,9 @@ export async function upsertItem(
     cadence: input.cadence,
     displayZone: input.displayZone,
     fieldType: input.fieldType,
-    fieldSchema: input.fieldSchema ?? existing?.fieldSchema ?? {},
+    fieldSchema: sanitizeFieldSchema(
+      input.fieldSchema ?? existing?.fieldSchema ?? {},
+    ),
     defaultTime: input.defaultTime ?? existing?.defaultTime ?? null,
     isRecurring: input.isRecurring ?? existing?.isRecurring ?? false,
     sortOrder: input.sortOrder ?? existing?.sortOrder ?? Date.now(),
@@ -77,10 +85,25 @@ export function isTemplateEnabled(
   return Boolean(findItemForTemplate(items, template));
 }
 
+function itemMatchesTemplateAny(
+  item: LocalTrackerItem,
+  template: StarterTemplate,
+): boolean {
+  const source = item.fieldSchema?.sourceTemplate;
+  if (typeof source === "string" && source === template.id) return true;
+  return item.name === template.name;
+}
+
 export async function enableTemplate(template: StarterTemplate): Promise<LocalTrackerItem> {
-  const items = await listItems(true);
-  const existed = findItemForTemplate(items, template);
+  const account = await ensureLocalAccount();
+  const items = await getLocalDb().items.where("accountId").equals(account.id).toArray();
+  const existed = items.find((i) => itemMatchesTemplateAny(i, template) && !i.isArchived);
   if (existed) return existed;
+  const archived = items.find((i) => itemMatchesTemplateAny(i, template) && i.isArchived);
+  if (archived) {
+    return upsertItem({ ...archived, isArchived: false });
+  }
+  // Starter/example items intentionally omit startDate so they work across dates.
   return upsertItem({
     name: template.name,
     icon: template.icon,
@@ -92,6 +115,43 @@ export async function enableTemplate(template: StarterTemplate): Promise<LocalTr
     defaultTime: template.defaultTime,
     isRecurring: template.isRecurring,
   });
+}
+
+/**
+ * Ensure current starter templates exist as active items. Creates missing ones;
+ * does not revive deliberately archived starters. Omits startDate on starters.
+ */
+export async function ensureDefaultStartersEnabled(): Promise<void> {
+  const account = await ensureLocalAccount();
+  const templates = getStarterTemplates(account.locale);
+  const items = await getLocalDb().items.where("accountId").equals(account.id).toArray();
+  for (const tpl of templates) {
+    const already = items.some((i) => itemMatchesTemplateAny(i, tpl));
+    if (already) continue;
+    await enableTemplate(tpl);
+  }
+}
+
+/**
+ * Delete untouched copies of removed starter templates (e.g. medication/💊)
+ * that have zero tracker_entries rows. Never touches user-created items or
+ * items that already have logged entries.
+ */
+export async function cleanupUntouchedRemovedStarters(): Promise<number> {
+  const account = await ensureLocalAccount();
+  const db = getLocalDb();
+  const items = await db.items.where("accountId").equals(account.id).toArray();
+  const removed = new Set<string>(REMOVED_STARTER_TEMPLATE_IDS);
+  let deleted = 0;
+  for (const item of items) {
+    const source = item.fieldSchema?.sourceTemplate;
+    if (typeof source !== "string" || !removed.has(source)) continue;
+    const entryCount = await db.entries.where("itemId").equals(item.id).count();
+    if (entryCount !== 0) continue;
+    await db.items.delete(item.id);
+    deleted += 1;
+  }
+  return deleted;
 }
 
 export async function listEntriesForDate(date: string): Promise<LocalTrackerEntry[]> {

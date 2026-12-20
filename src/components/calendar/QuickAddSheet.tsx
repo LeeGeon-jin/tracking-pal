@@ -16,8 +16,10 @@ import {
   isoWeekdayFromDateStr,
   isItemShownOnDate,
   type IsoWeekday,
+  withItemStartDate,
   withItemWeekday,
 } from "@/lib/utils/item-schedule";
+import { todayStr } from "@/lib/utils/date";
 import { useSpeech } from "@/hooks/useSpeech";
 import type { Cadence, DisplayZone, FieldType, LocalTrackerItem } from "@/lib/types";
 import type { StarterTemplate } from "@/lib/templates/starters";
@@ -48,7 +50,7 @@ const FIELD_TYPE_KEYS: Record<FieldType, MessageKey> = {
 const ICON_PRESETS = ["📌", "⭐", "💪", "😴", "🤧", "🧠", "💰", "🏃", "📚", "☕"];
 const COLOR_PRESETS = ["#0A84FF", "#5E5CE6", "#FF9F0A", "#30D158", "#FF453A", "#64D2FF", "#BF5AF2"];
 
-function emptyItemForm(weekday: IsoWeekday) {
+function emptyItemForm(weekday: IsoWeekday, startDate = todayStr()) {
   return {
     name: "",
     icon: "📌",
@@ -58,6 +60,7 @@ function emptyItemForm(weekday: IsoWeekday) {
     fieldType: "rating" as FieldType,
     defaultTime: "",
     weekday,
+    startDate,
   };
 }
 
@@ -77,8 +80,12 @@ export function QuickAddSheet({
   const allActiveItems = useMemo(() => items.filter((i) => !i.isArchived), [items]);
   /** Entry tab: only items scheduled for the selected calendar date. */
   const entryItems = useMemo(
-    () => allActiveItems.filter((i) => isItemShownOnDate(i, selectedDate)),
-    [allActiveItems, selectedDate],
+    () =>
+      allActiveItems.filter((i) => {
+        const hasEntry = entries.some((e) => e.itemId === i.id);
+        return isItemShownOnDate(i, selectedDate, { hasEntry });
+      }),
+    [allActiveItems, selectedDate, entries],
   );
   const starters = useMemo(() => getStarterTemplates(locale), [locale]);
   const availableStarters = useMemo(
@@ -207,17 +214,20 @@ export function QuickAddSheet({
         cadence: itemForm.cadence,
         displayZone: itemForm.displayZone,
         fieldType: itemForm.fieldType,
-        fieldSchema: withItemWeekday(
-          defaultSchema(itemForm.fieldType, t),
-          itemForm.cadence,
-          itemForm.weekday,
+        fieldSchema: withItemStartDate(
+          withItemWeekday(
+            defaultSchema(itemForm.fieldType, t),
+            itemForm.cadence,
+            itemForm.weekday,
+          ),
+          itemForm.startDate || todayStr(),
         ),
         defaultTime: itemForm.defaultTime || null,
         isRecurring: false,
       });
       await refresh();
       setItemId(created.id);
-      setItemForm(emptyItemForm(isoWeekdayFromDateStr(selectedDate)));
+      setItemForm(emptyItemForm(isoWeekdayFromDateStr(selectedDate), todayStr()));
       setMode("entry");
     } finally {
       setSaving(false);
@@ -404,6 +414,15 @@ export function QuickAddSheet({
                   onChange={(weekday) => setItemForm({ ...itemForm, weekday })}
                 />
               ) : null}
+
+              <label className="label">{t("start_date")}</label>
+              <input
+                className="field mb-1"
+                type="date"
+                value={itemForm.startDate}
+                onChange={(e) => setItemForm({ ...itemForm, startDate: e.target.value })}
+              />
+              <p className="text-xs text-[var(--text-secondary)] mb-2">{t("start_date_hint")}</p>
 
               <label className="label">{t("display_zone")}</label>
               <select

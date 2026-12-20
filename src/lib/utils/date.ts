@@ -25,6 +25,15 @@ export function parseDateStr(s: DateStr): Date {
   return parseISO(s);
 }
 
+/** True when value is a real calendar date in `YYYY-MM-DD` form (rejects 2024-02-31). */
+export function isValidDateStr(value: unknown): value is DateStr {
+  if (typeof value !== "string") return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = parseISO(value);
+  if (Number.isNaN(d.getTime())) return false;
+  return format(d, "yyyy-MM-dd") === value;
+}
+
 export function todayStr(timezone?: string): DateStr {
   if (timezone) {
     try {
