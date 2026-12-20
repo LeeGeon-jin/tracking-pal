@@ -1,18 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
 import { useTheme } from "@/components/common/ThemeProvider";
 import { AllDayLayoutPreview } from "@/components/settings/AllDayLayoutPreview";
+import { backupFilename, type ImportMode } from "@/lib/backup/schema";
 import { buildRecoveryUrl } from "@/lib/local/account";
+import {
+  applyLocalImport,
+  buildLocalBackup,
+  downloadBackupJson,
+  validateBackupFileText,
+} from "@/lib/local/backup";
 import { applyCitySelection } from "@/lib/local/weather-cache";
 import { syncNow } from "@/lib/local/sync";
 import { LOCALES, LOCALE_META, type AppLocale } from "@/lib/i18n/locales";
 import { weekdayLabels } from "@/lib/i18n/format";
 import type { AllDayStripLayout, ThemeMode } from "@/lib/types";
 import type { MessageKey } from "@/lib/i18n/messages/en";
+import type { BackupDocument } from "@/lib/backup/schema";
 
 const ALLDAY_LAYOUT_OPTIONS: {
   value: AllDayStripLayout;
@@ -50,6 +58,11 @@ export default function SettingsPage() {
   >([]);
   const [pushStatus, setPushStatus] = useState("");
   const [calendarOrigin, setCalendarOrigin] = useState("");
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [importMode, setImportMode] = useState<ImportMode>("merge");
+  const [pendingBackup, setPendingBackup] = useState<BackupDocument | null>(null);
+  const [importError, setImportError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [dailyTime, setDailyTime] = useState("21:30");
   const [weeklyWeekday, setWeeklyWeekday] = useState(7);
@@ -177,6 +190,110 @@ export default function SettingsPage() {
     a.download = "tracking-pal-reminders.ics";
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  function showToast(message: string, ms = 2500) {
+    setToast(message);
+    setTimeout(() => setToast(""), ms);
+  }
+
+  async function exportAllData() {
+    if (!account || backupBusy) return;
+    setBackupBusy(true);
+    try {
+      // Prefer authenticated API export when the cloud DB is available.
+      // Fall back to a complete local IndexedDB snapshot (includes AllDayStrip layout).
+      let doc: BackupDocument | null = null;
+      let filename = backupFilename();
+      try {
+        const res = await fetch("/api/account/export", {
+          headers: { Authorization: `Bearer ${account.token}` },
+        });
+        if (res.ok) {
+          const cd = res.headers.get("Content-Disposition") || "";
+          const match = cd.match(/filename="([^"]+)"/i);
+          if (match?.[1]) filename = match[1];
+          const serverDoc = (await res.json()) as BackupDocument;
+          const local = await buildLocalBackup();
+          doc = {
+            ...serverDoc,
+            preferences: { ...serverDoc.preferences, ...local.preferences },
+            items: local.items.length ? local.items : serverDoc.items,
+            entries: local.entries.length ? local.entries : serverDoc.entries,
+            weather: local.weather.length ? local.weather : serverDoc.weather,
+          };
+        }
+      } catch {
+        /* offline / no DB */
+      }
+      if (!doc) doc = await buildLocalBackup();
+      downloadBackupJson(doc, filename);
+      showToast(t("backup_export_ok"));
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function onBackupFileChosen(file: File | null) {
+    setImportError("");
+    setPendingBackup(null);
+    if (!file) return;
+    const text = await file.text();
+    const parsed = validateBackupFileText(text);
+    if (!parsed.ok) {
+      setImportError(t("backup_invalid"));
+      return;
+    }
+    setPendingBackup(parsed.data);
+  }
+
+  async function confirmImport() {
+    if (!account || !pendingBackup || backupBusy) return;
+    if (importMode === "overwrite") {
+      const ok = window.confirm(t("backup_overwrite_confirm"));
+      if (!ok) return;
+    }
+    setBackupBusy(true);
+    setImportError("");
+    try {
+      // Always apply locally first (source of truth on device).
+      const summary = await applyLocalImport(pendingBackup, importMode);
+
+      // Mirror to cloud when available.
+      try {
+        await fetch("/api/account/import", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${account.token}`,
+          },
+          body: JSON.stringify({ mode: importMode, backup: pendingBackup }),
+        });
+      } catch {
+        /* offline / no DB — local import already done */
+      }
+
+      const prefs = pendingBackup.preferences;
+      setTheme(prefs.theme);
+      if (prefs.locale) setLocale(prefs.locale as AppLocale);
+      if (prefs.allDayLayout) setAllDayLayout(prefs.allDayLayout);
+
+      await refresh();
+      void syncNow();
+      setPendingBackup(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      showToast(
+        t("backup_import_ok", {
+          items: summary.items,
+          entries: summary.entries,
+        }),
+        3500,
+      );
+    } catch {
+      setImportError(t("backup_invalid"));
+    } finally {
+      setBackupBusy(false);
+    }
   }
 
   return (
@@ -481,6 +598,106 @@ export default function SettingsPage() {
           <Link href="/recover" className="text-sm text-[var(--accent)] inline-block mt-2">
             {t("open_recover")}
           </Link>
+        </section>
+
+        <section>
+          <h2 className="section-title">{t("backup_data")}</h2>
+          <p className="text-xs text-[var(--text-secondary)] mb-2">{t("backup_data_help")}</p>
+          <div
+            className="list-card"
+            style={{ flexDirection: "column", alignItems: "stretch", minWidth: 0 }}
+          >
+            <button
+              type="button"
+              className="pill-btn pill-accent w-full justify-center"
+              disabled={backupBusy || !account}
+              onClick={() => void exportAllData()}
+            >
+              {backupBusy ? t("backup_exporting") : t("backup_export")}
+            </button>
+
+            <div className="mt-3 space-y-2" style={{ minWidth: 0 }}>
+              <p className="text-xs text-[var(--text-secondary)]">{t("backup_import_mode")}</p>
+              <div className="flex flex-wrap gap-2" style={{ minWidth: 0 }}>
+                {(
+                  [
+                    ["merge", "backup_mode_merge"],
+                    ["overwrite", "backup_mode_overwrite"],
+                  ] as const
+                ).map(([mode, titleKey]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`chip ${importMode === mode ? "chip-on" : ""}`}
+                    style={{ maxWidth: "100%", minWidth: 0 }}
+                    onClick={() => setImportMode(mode)}
+                  >
+                    <span className="block truncate">{t(titleKey)}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]" style={{ overflowWrap: "anywhere" }}>
+                {importMode === "merge"
+                  ? t("backup_mode_merge_desc")
+                  : t("backup_mode_overwrite_desc")}
+              </p>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={(e) => void onBackupFileChosen(e.target.files?.[0] || null)}
+            />
+            <button
+              type="button"
+              className="pill-btn w-full justify-center mt-3"
+              disabled={backupBusy || !account}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {t("backup_import_pick")}
+            </button>
+
+            {importError && (
+              <p className="text-xs text-[var(--danger,#ff3b30)] mt-2" style={{ overflowWrap: "anywhere" }}>
+                {importError}
+              </p>
+            )}
+
+            {pendingBackup && (
+              <div className="mt-3 flex flex-col gap-2" style={{ minWidth: 0 }}>
+                <p className="text-xs text-[var(--text-secondary)]" style={{ overflowWrap: "anywhere" }}>
+                  {t("backup_ready", {
+                    items: pendingBackup.items.length,
+                    entries: pendingBackup.entries.length,
+                  })}
+                </p>
+                <div className="flex gap-2" style={{ minWidth: 0 }}>
+                  <button
+                    type="button"
+                    className="pill-btn flex-1 justify-center"
+                    disabled={backupBusy}
+                    onClick={() => {
+                      setPendingBackup(null);
+                      setImportError("");
+                      if (fileInputRef.current) fileInputRef.current.value = "";
+                    }}
+                  >
+                    {t("backup_import_cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    className="pill-btn pill-accent flex-1 justify-center"
+                    disabled={backupBusy}
+                    onClick={() => void confirmImport()}
+                  >
+                    {backupBusy ? t("backup_importing") : t("backup_import_confirm")}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </section>
       </div>
 
