@@ -112,6 +112,23 @@ export function getStarterTemplates(locale: AppLocale): StarterTemplate[] {
       defaultTime: null,
       isRecurring: false,
     },
+    {
+      id: "exercise",
+      name: t("tpl_exercise_name"),
+      description: t("tpl_exercise_desc"),
+      icon: "🏃",
+      color: "#64D2FF",
+      cadence: "daily",
+      displayZone: "all_day",
+      fieldType: "number",
+      fieldSchema: {
+        unit: t("tpl_exercise_unit"),
+        allowDecimals: false,
+        sourceTemplate: "exercise",
+      },
+      defaultTime: null,
+      isRecurring: false,
+    },
   ];
 }
 
