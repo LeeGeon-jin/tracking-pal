@@ -54,11 +54,25 @@ html[data-theme="dark"] {
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  /*
+   * Mild accessibility scaling: honor the browser/OS preferred root size, but
+   * cap growth at ~1.2× of a typical 16px base so large system fonts / display
+   * zoom cannot blow rem-based layout to 1.5×–2× and clip controls.
+   * Smaller-than-default preferences are still honored (no artificial floor).
+   */
+  font-size: min(100%, 19.2px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   background: #0b0b0c;
   color: var(--text);
   font-family: var(--font-ui);
@@ -94,13 +108,16 @@ body {
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow);
+  min-width: 0;
 }
 
 .phone-shell-body {
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
   height: 100%;
   width: 100%;
+  max-width: 100%;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -137,13 +154,16 @@ body {
   /* min-height: 0 is required so flex children (timeline) can scroll instead of
      stretching the phone-shell past the viewport. */
   min-height: 0;
+  min-width: 0;
   height: 100%;
   width: 100%;
+  max-width: 100%;
   background: var(--bg);
   position: relative;
 }
 
 .page-scroll {
+  overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   /* Subpages without floating nav — keep cards clear of the home indicator. */
@@ -173,11 +193,37 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px 10px;
-  gap: 10px;
+  padding: 8px 12px 10px;
+  gap: 8px;
   flex-shrink: 0;
   position: relative;
   z-index: 10;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.cal-header > .pill-btn:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  justify-content: flex-start;
+}
+
+.cal-header > .pill-btn:not(:first-child),
+.cal-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 58%;
+}
+
+.cal-header-actions > .pill-btn {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .pill-btn {
@@ -188,12 +234,21 @@ body {
   background: var(--pill-bg);
   color: var(--accent);
   border-radius: 999px;
-  padding: 8px 14px;
-  font-size: 15px;
+  padding: 8px 12px;
+  font-size: clamp(13px, 0.9375rem, 15px);
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
   transition: transform 0.15s ease, background 0.15s ease;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pill-btn-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pill-btn:active {
@@ -216,17 +271,20 @@ body {
 .pill-group {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   background: var(--pill-bg);
   border-radius: 999px;
   padding: 2px;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .icon-btn {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: clamp(40px, 2.75rem, 44px);
+  height: clamp(40px, 2.75rem, 44px);
+  min-width: clamp(40px, 2.75rem, 44px);
+  min-height: clamp(40px, 2.75rem, 44px);
   border: none;
   border-radius: 999px;
   background: transparent;
@@ -235,11 +293,12 @@ body {
   place-items: center;
   cursor: pointer;
   text-decoration: none;
+  flex: 0 0 auto;
 }
 
 .icon-btn svg {
-  width: 24px;
-  height: 24px;
+  width: clamp(20px, 1.5rem, 24px);
+  height: clamp(20px, 1.5rem, 24px);
 }
 
 .icon-btn-active,
@@ -249,23 +308,30 @@ body {
 
 .segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 4px;
   padding: 4px;
   background: var(--pill-bg);
   border-radius: 12px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 .segmented > button {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: clamp(12px, 0.875rem, 14px);
   font-weight: 600;
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 10px 8px;
   min-height: 44px;
+  min-width: 0;
   cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .segmented > button.segmented-on {
@@ -290,10 +356,13 @@ body {
 
 .week-strip {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  padding: 4px 8px 8px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 2px 6px 6px;
   gap: 2px;
   flex-shrink: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 .week-day {
@@ -315,12 +384,12 @@ body {
 }
 
 .week-date {
-  width: 34px;
-  height: 34px;
+  width: clamp(30px, 2.125rem, 34px);
+  height: clamp(30px, 2.125rem, 34px);
   border-radius: 999px;
   display: grid;
   place-items: center;
-  font-size: 17px;
+  font-size: clamp(14px, 1.0625rem, 17px);
   font-weight: 600;
 }
 
@@ -335,28 +404,49 @@ body {
 
 .selected-header {
   text-align: center;
-  padding: 6px 16px 10px;
+  padding: 4px 12px 6px;
   flex-shrink: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .selected-title {
-  font-size: 20px;
+  font-size: clamp(15px, 1.15rem, 20px);
   font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .selected-sub {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: clamp(11px, 0.8125rem, 13px);
   color: var(--text-secondary);
 }
 
 .allday-strip {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
-  padding: 0 14px 10px;
+  overflow-y: auto;
+  padding: 0 12px 8px;
   scrollbar-width: none;
-  flex-shrink: 0;
+  /* Prefer shrinking the strip over collapsing the 24h timeline. */
+  flex: 0 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  /* Keep the 24h timeline usable on short / zoomed viewports. */
+  max-height: min(28vh, 168px);
 }
 
 .allday-strip::-webkit-scrollbar {
@@ -374,7 +464,7 @@ body {
 
 /* Option B: single row with visible styled scrollbar */
 .allday-strip--scroll-bar {
-  padding-bottom: 12px;
+  padding-bottom: 10px;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--text-tertiary) 80%, transparent)
     color-mix(in srgb, var(--bg-elevated) 70%, var(--border));
@@ -400,18 +490,20 @@ body {
   background: var(--text-secondary);
 }
 
-/* Option A: wrapping multi-row grid, no horizontal scroll */
+/* Option A: wrapping multi-row grid; scroll vertically if many chips */
 .allday-strip--wrap {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  overflow-x: visible;
-  overflow-y: visible;
-  scrollbar-width: auto;
-  padding-bottom: 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-bottom: 8px;
+  max-height: min(32vh, 184px);
 }
 
 .allday-strip--wrap::-webkit-scrollbar {
-  display: none;
+  display: block;
+  width: 4px;
 }
 
 .allday-strip--wrap .allday-chip {
@@ -424,23 +516,34 @@ body {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 120px;
+  gap: 1px;
+  min-width: min(120px, 100%);
   max-width: 180px;
-  padding: 8px 10px;
+  padding: 6px 8px;
   border-radius: 12px;
   background: var(--bg-elevated);
   border-left: 3px solid var(--accent);
-  font-size: 12px;
+  font-size: clamp(11px, 0.75rem, 12px);
+  line-height: 1.25;
   text-align: left;
   color: inherit;
   text-decoration: none;
-  font: inherit;
+  font-family: inherit;
+  font-weight: inherit;
   appearance: none;
   -webkit-appearance: none;
   border-top: none;
   border-right: none;
   border-bottom: none;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.allday-chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .allday-chip-tap {
@@ -604,10 +707,14 @@ body {
 
 .timeline {
   flex: 1 1 auto;
-  min-height: 0;
+  /* Always leave a usable band of the day grid above the floating nav. */
+  min-height: min(36vh, 240px);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding-bottom: calc(96px + var(--safe-bottom));
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 .timeline-inner {
@@ -730,14 +837,23 @@ body {
 
 .floating-nav {
   position: absolute;
-  left: 14px;
-  right: 14px;
+  left: max(10px, env(safe-area-inset-left, 0px));
+  right: max(10px, env(safe-area-inset-right, 0px));
   bottom: 0;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
+  gap: 8px;
   pointer-events: none;
   z-index: 20;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.floating-nav > .pill-btn {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .floating-pill {
@@ -766,15 +882,19 @@ body {
 
 .sheet {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   background: var(--surface);
   border-radius: 20px 20px 0 0;
-  padding: 18px 16px calc(18px + max(12px, var(--safe-bottom)));
+  padding: 18px 14px calc(18px + max(12px, var(--safe-bottom)));
   max-height: min(85%, calc(100% - 24px));
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   animation: sheet-up 0.22s ease;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  box-sizing: border-box;
 }
 
 .sheet-tall {
@@ -803,30 +923,86 @@ body {
 
 .field {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
   color: var(--text);
   border-radius: 12px;
   padding: 10px 12px;
-  font-size: 15px;
+  font-size: clamp(13px, 0.9375rem, 15px);
   outline: none;
+  box-sizing: border-box;
 }
 
 .field:focus {
   border-color: var(--accent);
 }
 
+.time-block-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.time-block-input {
+  /* Prefer sharing one row; wrap to a full-width stack before crushing native pickers. */
+  flex: 1 1 9.5rem;
+  min-width: min(100%, 9.5rem);
+  max-width: 100%;
+}
+
+.time-block-arrow {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+@media (max-width: 360px) {
+  .time-block-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .time-block-input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .time-block-remove {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+.time-block-remove {
+  flex: 0 0 auto;
+  color: var(--danger);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: clamp(12px, 0.875rem, 14px);
+}
+
 .label {
   display: block;
-  font-size: 12px;
+  font-size: clamp(11px, 0.75rem, 12px);
   color: var(--text-secondary);
   margin-bottom: 6px;
 }
 
 .page-title {
-  font-size: 28px;
+  font-size: clamp(22px, 1.75rem, 28px);
   font-weight: 750;
   margin: 4px 0 4px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .page-sub {
@@ -849,6 +1025,13 @@ body {
   padding: 12px 14px;
   border-radius: 14px;
   background: var(--bg-elevated);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.list-card > * {
+  min-width: 0;
 }
 
 .pill-row {
@@ -894,16 +1077,20 @@ body {
 }
 
 .stat-value {
-  font-size: 26px;
+  font-size: clamp(20px, 1.625rem, 26px);
   font-weight: 750;
   margin-top: 4px;
 }
 
 .month-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
   padding-bottom: 120px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .month-weekday {
@@ -957,10 +1144,58 @@ body {
   color: var(--text);
   padding: 10px 14px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: clamp(12px, 0.8125rem, 13px);
   z-index: 50;
   box-shadow: var(--shadow);
   white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Narrow / zoomed phones: keep chrome compact and never clip the right controls. */
+@media (max-width: 390px) {
+  .cal-header {
+    padding: 6px 10px 8px;
+    gap: 6px;
+  }
+
+  .pill-btn {
+    padding: 7px 10px;
+  }
+
+  .floating-nav {
+    left: max(8px, env(safe-area-inset-left, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+  }
+
+  .sheet {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+@media (max-width: 340px) {
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .icon-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .selected-title {
+    font-size: clamp(14px, 1.05rem, 17px);
+  }
+
+  .allday-strip,
+  .allday-strip--wrap {
+    max-height: min(26vh, 140px);
+  }
 }
 
 .sr-only {

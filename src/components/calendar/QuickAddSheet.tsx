@@ -280,9 +280,13 @@ export function QuickAddSheet({
         aria-label={t("quick_add")}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold">{t("quick_add")}</h2>
-          <button type="button" className="text-[var(--accent)]" onClick={onClose}>
+        <div className="flex items-center justify-between gap-3 mb-3 min-w-0">
+          <h2 className="text-lg font-semibold min-w-0 truncate">{t("quick_add")}</h2>
+          <button
+            type="button"
+            className="text-[var(--accent)] shrink-0"
+            onClick={onClose}
+          >
             {t("close")}
           </button>
         </div>
@@ -512,8 +516,8 @@ export function QuickAddSheet({
             )}
 
             {item?.fieldType === "boolean_check" && (
-              <div className="mb-3 flex items-center gap-3">
-                <label className="flex items-center gap-2">
+              <div className="mb-3 flex flex-wrap items-center gap-3 min-w-0">
+                <label className="flex items-center gap-2 min-w-0">
                   <input
                     type="checkbox"
                     checked={checked}
@@ -522,7 +526,7 @@ export function QuickAddSheet({
                   {t("completed")}
                 </label>
                 <input
-                  className="field w-28"
+                  className="field time-block-input max-w-[9rem]"
                   type="time"
                   value={checkTime}
                   onChange={(e) => setCheckTime(e.target.value)}
@@ -542,12 +546,12 @@ export function QuickAddSheet({
             )}
 
             {item?.fieldType === "time_blocks" && (
-              <div className="mb-3 space-y-2">
+              <div className="mb-3 space-y-2 min-w-0">
                 <label className="label">{t("time_blocks")}</label>
                 {blocks.map((b, i) => (
-                  <div key={i} className="flex gap-2 items-center">
+                  <div key={i} className="time-block-row">
                     <input
-                      className="field"
+                      className="field time-block-input"
                       type="time"
                       value={b.start}
                       onChange={(e) => {
@@ -556,9 +560,11 @@ export function QuickAddSheet({
                         setBlocks(next);
                       }}
                     />
-                    <span>→</span>
+                    <span className="time-block-arrow" aria-hidden="true">
+                      →
+                    </span>
                     <input
-                      className="field"
+                      className="field time-block-input"
                       type="time"
                       value={b.end}
                       onChange={(e) => {
@@ -570,7 +576,7 @@ export function QuickAddSheet({
                     {blocks.length > 1 && (
                       <button
                         type="button"
-                        className="text-[var(--danger)]"
+                        className="time-block-remove"
                         onClick={() => setBlocks(blocks.filter((_, j) => j !== i))}
                       >
                         {t("delete")}
@@ -592,7 +598,7 @@ export function QuickAddSheet({
                   max={5}
                   value={quality}
                   onChange={(e) => setQuality(Number(e.target.value))}
-                  className="w-full"
+                  className="w-full min-w-0"
                 />
               </div>
             )}

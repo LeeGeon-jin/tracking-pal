@@ -182,10 +182,11 @@ export default function SettingsPage() {
   return (
     <div className="page-scroll safe-top">
       <header className="cal-header">
-        <Link href="/" className="pill-btn">
-          ← {t("calendar")}
+        <Link href="/" className="pill-btn" title={t("calendar")}>
+          <span className="pill-btn-label">← {t("calendar")}</span>
         </Link>
         <button
+          type="button"
           className="pill-btn"
           onClick={async () => {
             const ok = await syncNow();
@@ -194,7 +195,7 @@ export default function SettingsPage() {
             await refresh();
           }}
         >
-          {t("sync_now")}
+          <span className="pill-btn-label">{t("sync_now")}</span>
         </button>
       </header>
 

@@ -48,15 +48,17 @@ export default function MonthPage() {
   return (
     <div className="page-scroll has-floating-nav safe-top">
       <header className="cal-header">
-        <Link href="/" className="pill-btn">
-          ← {t("week_view")}
+        <Link href="/" className="pill-btn" title={t("week_view")}>
+          <span className="pill-btn-label">← {t("week_view")}</span>
         </Link>
-        <div className="flex items-center gap-2">
-          <button className="icon-btn" onClick={() => setAnchor(shiftMonth(anchor, -1))}>
+        <div className="cal-header-actions">
+          <button type="button" className="icon-btn" onClick={() => setAnchor(shiftMonth(anchor, -1))}>
             ‹
           </button>
-          <span className="font-semibold">{formatMonthLabel(anchor, locale)}</span>
-          <button className="icon-btn" onClick={() => setAnchor(shiftMonth(anchor, 1))}>
+          <span className="font-semibold pill-btn-label text-center">
+            {formatMonthLabel(anchor, locale)}
+          </span>
+          <button type="button" className="icon-btn" onClick={() => setAnchor(shiftMonth(anchor, 1))}>
             ›
           </button>
         </div>
