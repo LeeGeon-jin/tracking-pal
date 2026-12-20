@@ -1,6 +1,8 @@
 import type { AppLocale } from "@/lib/i18n/locales";
 
 export type ThemeMode = "system" | "light" | "dark";
+/** All-day strip layout: A wrap | B visible scrollbar | C hidden scrollbar (default). */
+export type AllDayStripLayout = "wrap" | "scroll_bar" | "scroll_clean";
 export type { AppLocale };
 export type Cadence = "daily" | "weekly" | "monthly";
 export type DisplayZone = "all_day" | "timeline";

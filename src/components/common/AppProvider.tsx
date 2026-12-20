@@ -15,6 +15,7 @@ import { listItems, listEntriesForDate } from "@/lib/local/items";
 import { listWeatherForDates } from "@/lib/local/weather-cache";
 import { getWeekDays, toDateStr, todayStr } from "@/lib/utils/date";
 import type {
+  AllDayStripLayout,
   LocalAccount,
   LocalDailyWeather,
   LocalTrackerEntry,
@@ -23,6 +24,17 @@ import type {
 } from "@/lib/types";
 import { useTheme } from "./ThemeProvider";
 import { useI18n } from "./I18nProvider";
+
+const ALLDAY_LAYOUT_KEY = "tracking_pal_allday_layout";
+const ALLDAY_LAYOUTS: AllDayStripLayout[] = ["wrap", "scroll_bar", "scroll_clean"];
+const DEFAULT_ALLDAY_LAYOUT: AllDayStripLayout = "scroll_clean";
+
+function parseAllDayLayout(value: string | null): AllDayStripLayout | null {
+  if (value && (ALLDAY_LAYOUTS as string[]).includes(value)) {
+    return value as AllDayStripLayout;
+  }
+  return null;
+}
 
 interface AppCtx {
   ready: boolean;
@@ -37,6 +49,8 @@ interface AppCtx {
   refresh: () => Promise<void>;
   saveAccount: (patch: Partial<LocalAccount>) => Promise<void>;
   requestGeolocation: () => Promise<void>;
+  allDayLayout: AllDayStripLayout;
+  setAllDayLayout: (layout: AllDayStripLayout) => void;
 }
 
 const Ctx = createContext<AppCtx | null>(null);
@@ -51,6 +65,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [entries, setEntries] = useState<LocalTrackerEntry[]>([]);
   const [weather, setWeather] = useState<LocalDailyWeather[]>([]);
   const [cityPrompt, setCityPrompt] = useState(false);
+  const [allDayLayout, setAllDayLayoutState] =
+    useState<AllDayStripLayout>(DEFAULT_ALLDAY_LAYOUT);
+
+  useEffect(() => {
+    const stored = parseAllDayLayout(localStorage.getItem(ALLDAY_LAYOUT_KEY));
+    if (stored) setAllDayLayoutState(stored);
+  }, []);
+
+  const setAllDayLayout = useCallback((layout: AllDayStripLayout) => {
+    setAllDayLayoutState(layout);
+    localStorage.setItem(ALLDAY_LAYOUT_KEY, layout);
+  }, []);
 
   const refresh = useCallback(async () => {
     const acc = await ensureLocalAccount();
@@ -180,6 +206,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       refresh,
       saveAccount,
       requestGeolocation,
+      allDayLayout,
+      setAllDayLayout,
     }),
     [
       ready,
@@ -192,6 +220,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       refresh,
       saveAccount,
       requestGeolocation,
+      allDayLayout,
+      setAllDayLayout,
     ],
   );
 
