@@ -363,6 +363,63 @@ body {
   display: none;
 }
 
+/* Option C (default): single row, hidden scrollbar */
+.allday-strip--scroll-clean {
+  scrollbar-width: none;
+}
+
+.allday-strip--scroll-clean::-webkit-scrollbar {
+  display: none;
+}
+
+/* Option B: single row with visible styled scrollbar */
+.allday-strip--scroll-bar {
+  padding-bottom: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-tertiary) 80%, transparent)
+    color-mix(in srgb, var(--bg-elevated) 70%, var(--border));
+}
+
+.allday-strip--scroll-bar::-webkit-scrollbar {
+  display: block;
+  height: 7px;
+}
+
+.allday-strip--scroll-bar::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--bg-elevated) 70%, var(--border));
+  border-radius: 999px;
+  margin: 0 14px;
+}
+
+.allday-strip--scroll-bar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-tertiary) 85%, var(--accent) 15%);
+  border-radius: 999px;
+}
+
+.allday-strip--scroll-bar::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+/* Option A: wrapping multi-row grid, no horizontal scroll */
+.allday-strip--wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-x: visible;
+  overflow-y: visible;
+  scrollbar-width: auto;
+  padding-bottom: 10px;
+}
+
+.allday-strip--wrap::-webkit-scrollbar {
+  display: none;
+}
+
+.allday-strip--wrap .allday-chip {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+}
+
 .allday-chip {
   flex: 0 0 auto;
   display: flex;
@@ -400,6 +457,149 @@ body {
 
 .weather-chip {
   border-left-color: #64d2ff;
+}
+
+/* Settings: all-day layout option cards + strip-only previews */
+.allday-layout-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.allday-layout-option {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  border: 2px solid transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.allday-layout-option-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--bg-elevated) 88%, var(--accent) 12%);
+}
+
+.allday-layout-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.allday-layout-option-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.allday-layout-option-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.allday-layout-preview {
+  width: 100%;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 10px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.allday-layout-preview--wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.allday-layout-preview--row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.allday-layout-preview-track {
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.allday-layout-mini-card {
+  flex: 0 0 auto;
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 7px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border-left: 3px solid var(--accent);
+  box-sizing: border-box;
+}
+
+.allday-layout-preview--wrap .allday-layout-mini-card {
+  width: auto;
+  min-width: 0;
+}
+
+.allday-layout-mini-card--clipped {
+  width: 40px;
+  overflow: hidden;
+  padding-right: 0;
+}
+
+.allday-layout-mini-line {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--text-tertiary);
+  opacity: 0.55;
+}
+
+.allday-layout-mini-line--title {
+  width: 70%;
+  opacity: 0.7;
+  background: var(--text-secondary);
+}
+
+.allday-layout-mini-line--sub {
+  width: 48%;
+}
+
+.allday-layout-mini-card--clipped .allday-layout-mini-line--title {
+  width: 90%;
+}
+
+.allday-layout-mini-card--clipped .allday-layout-mini-line--sub {
+  width: 60%;
+}
+
+.allday-layout-preview-scrollbar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elevated) 65%, var(--border));
+  position: relative;
+  overflow: hidden;
+}
+
+.allday-layout-preview-scrollbar-thumb {
+  position: absolute;
+  left: 8%;
+  top: 0;
+  bottom: 0;
+  width: 34%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-tertiary) 85%, var(--accent) 15%);
 }
 
 .timeline {

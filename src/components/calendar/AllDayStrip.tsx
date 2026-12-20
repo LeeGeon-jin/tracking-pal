@@ -13,7 +13,7 @@ export function AllDayStrip({
 }: {
   onSelectItem?: (item: LocalTrackerItem) => void;
 }) {
-  const { selectedDate, items, entries, weather, account } = useApp();
+  const { selectedDate, items, entries, weather, account, allDayLayout } = useApp();
   const { t, locale } = useI18n();
   const dayWeather = weather.find((w) => w.weatherDate === selectedDate);
   const allDayItems = items.filter((i) => {
@@ -22,8 +22,15 @@ export function AllDayStrip({
     return isItemShownOnDate(i, selectedDate, { hasEntry });
   });
 
+  const layoutClass =
+    allDayLayout === "wrap"
+      ? "allday-strip allday-strip--wrap"
+      : allDayLayout === "scroll_bar"
+        ? "allday-strip allday-strip--scroll-bar"
+        : "allday-strip allday-strip--scroll-clean";
+
   return (
-    <div className="allday-strip">
+    <div className={layoutClass}>
       {dayWeather ? (
         <Link
           href="/settings"

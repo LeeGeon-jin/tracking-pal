@@ -5,15 +5,40 @@ import { useEffect, useMemo, useState } from "react";
 import { useApp } from "@/components/common/AppProvider";
 import { useI18n } from "@/components/common/I18nProvider";
 import { useTheme } from "@/components/common/ThemeProvider";
+import { AllDayLayoutPreview } from "@/components/settings/AllDayLayoutPreview";
 import { buildRecoveryUrl } from "@/lib/local/account";
 import { applyCitySelection } from "@/lib/local/weather-cache";
 import { syncNow } from "@/lib/local/sync";
 import { LOCALES, LOCALE_META, type AppLocale } from "@/lib/i18n/locales";
 import { weekdayLabels } from "@/lib/i18n/format";
-import type { ThemeMode } from "@/lib/types";
+import type { AllDayStripLayout, ThemeMode } from "@/lib/types";
+import type { MessageKey } from "@/lib/i18n/messages/en";
+
+const ALLDAY_LAYOUT_OPTIONS: {
+  value: AllDayStripLayout;
+  titleKey: MessageKey;
+  descKey: MessageKey;
+}[] = [
+  {
+    value: "wrap",
+    titleKey: "allday_layout_wrap",
+    descKey: "allday_layout_wrap_desc",
+  },
+  {
+    value: "scroll_bar",
+    titleKey: "allday_layout_scroll_bar",
+    descKey: "allday_layout_scroll_bar_desc",
+  },
+  {
+    value: "scroll_clean",
+    titleKey: "allday_layout_scroll_clean",
+    descKey: "allday_layout_scroll_clean_desc",
+  },
+];
 
 export default function SettingsPage() {
-  const { account, saveAccount, refresh, setCityPrompt } = useApp();
+  const { account, saveAccount, refresh, setCityPrompt, allDayLayout, setAllDayLayout } =
+    useApp();
   const { theme, setTheme } = useTheme();
   const { t, locale, setLocale } = useI18n();
   const [recoveryUrl, setRecoveryUrl] = useState("");
@@ -197,6 +222,31 @@ export default function SettingsPage() {
                 {t(labelKey)}
               </button>
             ))}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="section-title">{t("allday_layout")}</h2>
+          <div className="allday-layout-options" role="radiogroup" aria-label={t("allday_layout")}>
+            {ALLDAY_LAYOUT_OPTIONS.map((opt) => {
+              const selected = allDayLayout === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  className={`allday-layout-option${selected ? " allday-layout-option-on" : ""}`}
+                  onClick={() => setAllDayLayout(opt.value)}
+                >
+                  <div className="allday-layout-option-copy">
+                    <span className="allday-layout-option-title">{t(opt.titleKey)}</span>
+                    <span className="allday-layout-option-desc">{t(opt.descKey)}</span>
+                  </div>
+                  <AllDayLayoutPreview layout={opt.value} />
+                </button>
+              );
+            })}
           </div>
         </section>
 
