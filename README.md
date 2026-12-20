@@ -1,96 +1,105 @@
-# 长期追踪宝 · Tracking Pal
+# Tracking Pal
 
-可全自定义的手机端（iOS / Android）个人长期追踪日历 Web App。  
-技术栈：Next.js（App Router）+ TypeScript + Tailwind CSS + Drizzle ORM（Neon Postgres）+ Dexie（IndexedDB 本地优先）+ Recharts + PWA。
+**A customizable long-term personal tracking calendar — log what matters, on a familiar day timeline.**
 
-## 本地开发
+👉 **Try it now: https://tracking-pal.vercel.app** — free, open source, no app download, no sign-up, no ads. Works on iOS, Android, and desktop browsers.
+
+Tracking Pal is a mobile-first PWA for everyday habits, health, mood, spending, sleep, and anything else you want to follow over months or years. Open the week calendar, jot or speak an entry on the 24-hour timeline, and watch live trends build themselves. Weather, temperature, and humidity land automatically for your suburb. Your data stays in a no-login token account with local cache and optional cloud sync — export a Markdown report whenever you want a deeper look.
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center" width="33%">
+        <img src="docs/screenshots/01-calendar-dark.png" width="240" alt="Dark-mode calendar with weather, all-day items, and a sleep time-block on the 24-hour timeline">
+      </td>
+      <td align="center" width="33%">
+        <img src="docs/screenshots/02-items-analytics.png" width="240" alt="Item analytics with live trend chart and Markdown report export">
+      </td>
+      <td align="center" width="33%">
+        <img src="docs/screenshots/03-settings-light.png" width="240" alt="Light-mode Settings with theme, layout A/B/C, languages, and calendar subscription">
+      </td>
+    </tr>
+  </table>
+</p>
+
+## Highlights
+
+- 📅 **Calendar + 24h timeline** — iOS-style week strip, all-day strip, and a vertical day timeline with live “now” line.
+- 🧩 **Fully customizable tracking items** — daily, weekly-by-weekday, or monthly cadence, optional start dates, and your own field types (time blocks, numbers, ratings, tags, text, check-ins, composites).
+- 🌤️ **Automatic daily weather** — temperature and humidity for your suburb/town (Open-Meteo).
+- ⌨️🎙️ **Typing & browser-native voice-to-text** — quick entry from the keyboard or Web Speech API.
+- 📈 **Live analytics & `.md` report export** — per-item trends, stats, weather comparison, plus global reports.
+- 📆 **iOS & Google Calendar `.ics` subscription** — subscribe to reminder events without leaving the app.
+- 🔐 **No-login permanent token account** — local IndexedDB cache first; optional Neon cloud sync and recovery link.
+- 🎨 **Light & dark themes** + configurable **A / B / C** all-day strip layouts.
+- 🌍 **35 UI languages.**
+- 🆓 **Free and open source** (Apache-2.0).
+
+## Features
+
+- Mobile-first shell (safe-area aware) with week home, month view, Items, Reports, Settings, and account recovery
+- Starter templates you can enable in one tap: Sleep quality, Allergy, Mental state, Daily spending, Exercise Duration — then edit or archive freely
+- Custom items: name, icon, color, cadence (`daily` / `weekly` with weekday / `monthly`), display zone (`all_day` / `timeline`), field type, optional default time, recurring marker, optional start date
+- Quick-add sheet on the calendar: pick an item or create one without leaving the day view; voice notes via browser speech recognition
+- All-day strip layouts: **A · Wrap**, **B · Scrollbar**, **C · Clean scroll** (previews in Settings)
+- Daily weather card (code, temp range, humidity, city) with suburb/town/postcode search and optional geolocation
+- Per-item analytics: coverage, streak, averages/totals, trend chart, weather correlation, history edit; **Copy .md** / **Export .md**
+- Global `/reports` Markdown export across items and date ranges
+- Reminders: daily / weekly / monthly times; Web Push when VAPID is configured; downloadable reminder `.ics` fallback
+- Calendar subscription feed: `GET /api/calendar.ics?token=…` for Apple Calendar (`webcal://`) and Google Calendar
+- Local-first Dexie (IndexedDB) + optional Neon Postgres sync (`POST /api/sync`); permanent recovery URL `/recover#<token>`
+- PWA: web manifest + service worker (offline app shell); install to home screen on iOS/Android
+- i18n: 35 locales under `src/lib/i18n/messages/`; auto-detect on first open; `npm run verify:i18n` checks key parity
+
+## Quick start
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:3000
+npm run build
+npm run verify:i18n
 ```
 
-浏览器打开 [http://localhost:3000](http://localhost:3000)。  
-**不配置 `DATABASE_URL` 也可完整使用**：数据写入浏览器 IndexedDB，联网且配置数据库后自动同步。
-
-## 环境变量
-
-复制 `.env.example` 为 `.env.local`：
-
-| 变量 | 说明 |
-| --- | --- |
-| `DATABASE_URL` | Neon Postgres 连接串。可选；缺失时本地优先模式仍可用，云端同步 API 返回 503。 |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Web Push VAPID 公钥 |
-| `VAPID_PRIVATE_KEY` | Web Push VAPID 私钥 |
-| `CRON_SECRET` | 保护 `/api/cron/reminders` 的密钥 |
-
-生成 VAPID 密钥：
+Copy `.env.example` to `.env.local` if you want cloud sync, Web Push, or cron reminders. Without `DATABASE_URL`, the app still runs fully on local IndexedDB.
 
 ```bash
-npx web-push generate-vapid-keys
-```
-
-## 数据库迁移（Drizzle + Neon）
-
-1. 在 Vercel / Neon 创建 Postgres，将连接串写入 `DATABASE_URL`。
-2. 执行迁移（任选其一）：
-
-```bash
-# 推荐：直接把 schema 推到远程（开发/首次）
+# optional: push Drizzle schema to Neon
 npm run db:push
-
-# 或使用 SQL 迁移文件
-npm run db:migrate
 ```
 
-迁移 SQL 位于 `drizzle/0000_init.sql`。
+## Project layout
 
-## 主要路由
+- `src/app/` — App Router pages (`/`, `/month`, `/items`, `/items/[id]`, `/reports`, `/settings`, `/recover`) and API routes
+- `src/components/calendar/` — week strip, all-day strip, 24h timeline, quick-add sheet, floating nav
+- `src/components/settings/` — all-day layout A/B/C previews
+- `src/components/common/` — app shell, theme, i18n, city setup, providers
+- `src/lib/local/` — Dexie DB, account token, items/entries, sync, weather cache
+- `src/lib/analytics/` — trend stats and Markdown export
+- `src/lib/calendar/` — `.ics` feed helpers
+- `src/lib/i18n/` — locales, detection, 35 message packs
+- `src/lib/db/` — Drizzle schema + Neon client
+- `src/lib/templates/` — starter item templates
+- `src/hooks/useSpeech.ts` — browser voice-to-text
+- `public/` — PWA manifest, service worker, icons
+- `drizzle/` — SQL migrations
+- `scripts/` — i18n verify, ICS tests, smoke helpers, screenshot capture
+- `docs/screenshots/` — README product shots
 
-| 路径 | 说明 |
-| --- | --- |
-| `/` | iOS 日历风格周视图 + 24h 时间轴 |
-| `/month` | 月视图 |
-| `/items` | 自定义追踪项目与示例模板 |
-| `/items/[id]` | 单项目实时分析 + `.md` 导出 |
-| `/reports` | 全局报告 + `.md` 导出 |
-| `/settings` | 主题 / 城市 / 提醒 / 恢复链接 |
-| `/recover` | 免登录账号恢复（支持 `#token`） |
+## Deployment (Vercel)
 
-## API
+Set these environment variables (never commit real values):
 
-- `POST /api/account/init` — 免登录建号 / 恢复
-- `POST /api/sync` — 增量双向同步（`Authorization: Bearer <token>`）
-- `GET/POST /api/weather` — 城市/郊区搜索 / 逆地理 / Open-Meteo 拉取（支持 `locale`）
-- `GET /api/weather/search?q=&locale=` — 郊区 / 镇 / 邮编搜索（Nominatim + Open-Meteo）
-- `GET/POST/DELETE /api/push/subscribe` — Web Push 订阅
-- `GET /api/cron/reminders` — 分周期提醒（`Authorization: Bearer $CRON_SECRET`）
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | no* | Neon Postgres URL. Optional for local-first; required for cloud sync / multi-device restore |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | no | Web Push VAPID public key |
+| `VAPID_PRIVATE_KEY` | no | Web Push VAPID private key (`npx web-push generate-vapid-keys`) |
+| `CRON_SECRET` | no | Protects `GET /api/cron/reminders` (`Authorization: Bearer …` or `?secret=`) |
 
-Vercel Hobby 的 Cron 为每日一次（见 `vercel.json`）。若需每 15 分钟检查，可用 cron-job.org / GitHub Actions 调用同一接口。
+\*Without `DATABASE_URL`, sync and account APIs return 503; the UI keeps working offline in IndexedDB.
 
-## 多语言（i18n）
+`vercel.json` schedules the reminders cron once daily on the Hobby plan. Point an external cron at the same route if you need a tighter cadence.
 
-支持与 CAMetric 一致的 **35** 种 UI 语言：`bg` `cs` `da` `de` `el` `en` `es` `et` `fi` `fil` `fr` `ga` `hr` `hu` `id` `it` `ja` `km` `ko` `lt` `lv` `ms` `mt` `nl` `pl` `pt` `ro` `ru` `sk` `sl` `sv` `th` `vi` `zh` `zh-TW`。
+## License
 
-- 首次打开按 `navigator.languages` 自动匹配（`zh-TW`/`zh-HK`/`zh-Hant` → `zh-TW`，其他 `zh*` → `zh`，不支持则回落 `en`）
-- 语言保存在 `localStorage` + IndexedDB `accounts.locale`，并与 Neon `accounts.locale` 同步
-- 在 `/settings` 可搜索并切换语言；Web Speech `recognition.lang` 随 UI 语言更新
-- 文案目录：`src/lib/i18n/messages/*.json`（可用 `node scripts/verify-i18n-keys.mjs` 校验键完整性）
-
-## PWA
-
-- `public/manifest.webmanifest`
-- `public/sw.js`（离线壳缓存 + 推送点击跳转）
-- iOS 需 Safari「添加到主屏幕」后才可使用 Web Push（16.4+）
-
-## 脚本
-
-```bash
-npm run dev         # 开发
-npm run build       # 生产构建
-npm run start       # 启动生产服务
-npm run lint        # ESLint
-npm run db:push     # Drizzle push
-npm run db:migrate  # Drizzle migrate
-npm run db:generate # 从 schema 生成迁移
-```
+Apache-2.0
