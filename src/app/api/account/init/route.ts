@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb, hasDatabaseUrl } from "@/lib/db";
 import { accounts } from "@/lib/db/schema";
 import { getBearerToken, dbUnavailable, jsonError } from "@/lib/api/auth";
+import { cleanupUntouchedRemovedStartersForAccount } from "@/lib/api/items";
 import { sha256HexNode } from "@/lib/utils/crypto";
 
 export const runtime = "nodejs";
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
 
   if (existing[0]) {
     const a = existing[0];
+    await cleanupUntouchedRemovedStartersForAccount(a.id);
     return Response.json({
       accountId: a.id,
       timezone: a.timezone,

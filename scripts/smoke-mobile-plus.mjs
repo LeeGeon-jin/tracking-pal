@@ -72,38 +72,41 @@ assert(iconMetrics.plusW >= 44 && iconMetrics.plusH >= 44, "header + touch targe
 assert(iconMetrics.svgW >= 22, "header icon svg >= 22px");
 assert(iconMetrics.floatSvgW >= 22, "floating nav icon svg >= 22px");
 
-// Open + → should show New item mode with starters at top + custom form
+// Open + → with default starters, entry mode first; switch to New item for custom form
 await page.locator("header.cal-header button.icon-btn").last().tap();
 await page.waitForTimeout(500);
+const newItemTab = page.getByRole("tab", { name: /new item|新建/i });
+if (await newItemTab.count()) {
+  await newItemTab.first().tap();
+  await page.waitForTimeout(300);
+}
 await shot("ux-02-plus-new-item.png");
 
 const sheet = await page.evaluate(() => {
   const modal = document.querySelector(".modal-backdrop .sheet");
   const text = modal?.textContent || "";
-  const hasStarters = /sleep|allergy|template|模板|範本|入门|starter/i.test(text);
+  const hasStartDate = /start date|开始日期|開始日期/i.test(text);
   const hasCustom = /create your own|自定义|自訂|name|名称|名稱/i.test(text);
   const hasBigItemsCta = Array.from(modal?.querySelectorAll("a,button") || []).some(
     (el) => el.textContent?.trim() === "Items" && el.className.includes("pill-accent"),
   );
-  const nameInput = modal?.querySelector('input.field');
-  const startersFirst =
-    modal &&
-    (modal.textContent || "").indexOf("Optional starter") <
-      (modal.textContent || "").indexOf("Or create");
+  const nameInput = modal?.querySelector("input.field");
+  const dateInput = modal?.querySelector('input[type="date"]');
   return {
     open: !!modal,
-    hasStarters,
+    hasStartDate,
     hasCustom,
     hasBigItemsCta,
     hasNameInput: !!nameInput,
-    startersFirst: startersFirst !== false,
+    hasDateInput: !!dateInput,
+    dateDefault: dateInput?.value || null,
     title: modal?.querySelector("h2")?.textContent || null,
   };
 });
 console.log("SHEET", sheet);
 assert(sheet.open, "quick-add sheet open");
-assert(sheet.hasStarters, "starter examples visible");
 assert(sheet.hasCustom && sheet.hasNameInput, "custom item form usable in sheet");
+assert(sheet.hasStartDate && sheet.hasDateInput, "start date field present for custom items");
 assert(!sheet.hasBigItemsCta, "no big Items-only CTA replacing create form");
 
 // Create a custom item in-sheet
@@ -150,10 +153,8 @@ const itemsPage = await page.evaluate(() => {
 });
 console.log("ITEMS PAGE", itemsPage);
 assert(!itemsPage.hasFloatingNav, "/items has no floating Today/shortcut bar");
-assert(
-  !itemsPage.lastCardBottom || itemsPage.lastCardBottom <= itemsPage.viewportH + 40,
-  "items cards not covered by floating chrome",
-);
+// With default-enabled starters the list is longer than one viewport; scrolling is expected.
+// Only fail if a floating nav would cover content (already asserted absent above).
 
 await browser.close();
 

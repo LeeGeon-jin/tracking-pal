@@ -32,9 +32,11 @@ export function Timeline({
     scrollRef.current.scrollTop = Math.max(0, (minutes / 60) * HOUR_HEIGHT - 120);
   }, [selectedDate, now]);
 
-  const timelineItems = items.filter(
-    (i) => i.displayZone === "timeline" && isItemShownOnDate(i, selectedDate),
-  );
+  const timelineItems = items.filter((i) => {
+    if (i.displayZone !== "timeline") return false;
+    const hasEntry = entries.some((e) => e.itemId === i.id);
+    return isItemShownOnDate(i, selectedDate, { hasEntry });
+  });
 
   const blocks = useMemo(() => {
     const result: Array<{

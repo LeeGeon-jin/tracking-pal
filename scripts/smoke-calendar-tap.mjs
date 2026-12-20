@@ -1,5 +1,5 @@
 /**
- * Mobile smoke: starter hide-when-enabled + calendar card → Quick Entry.
+ * Mobile smoke: default-enabled starters + calendar card → Quick Entry.
  *   npm run build && npm run start
  *   node scripts/smoke-calendar-tap.mjs [baseUrl]
  */
@@ -21,7 +21,6 @@ const context = await browser.newContext({
   locale: "en-US",
 });
 const page = await context.newPage();
-// Clear storage once before first load (initScript would wipe on every navigation).
 await page.addInitScript(() => {
   if (sessionStorage.getItem("__tp_cleared")) return;
   try {
@@ -59,67 +58,41 @@ async function openPlus() {
 await page.goto(BASE + "/", { waitUntil: "networkidle", timeout: 60000 });
 await page.waitForSelector("header.cal-header", { timeout: 30000 });
 await dismissCity();
+await page.waitForTimeout(800);
 await shot("tap-01-home.png");
 
-// Open + → New item → Enable Allergy
+const home = await page.evaluate(() => {
+  const chips = Array.from(document.querySelectorAll("button.allday-chip")).map((el) =>
+    (el.textContent || "").trim(),
+  );
+  return {
+    chips,
+    hasAllergy: chips.some((c) => /allergy/i.test(c)),
+    hasMed: /💊|medication|meds/i.test(document.body.innerText || ""),
+  };
+});
+assert(home.hasAllergy, "Allergy starter enabled by default on home");
+assert(!home.hasMed, "medication starter absent on home");
+
+// Open + → New item → Allergy must NOT offer Enable (already enabled)
 await openPlus();
 const sheet0 = page.locator(".modal-backdrop .sheet");
 await sheet0.waitFor({ state: "visible", timeout: 10000 });
 
-// May already be on New item if no active items
 const newItemTab = page.getByRole("tab", { name: /new item/i });
-if (await newItemTab.count()) {
-  await newItemTab.tap();
-  await page.waitForTimeout(300);
-}
+assert(await newItemTab.count(), "New item tab available with default starters");
+await newItemTab.tap();
+await page.waitForTimeout(300);
+await shot("tap-02-new-item-no-allergy-enable.png");
 
-const allergyBefore = await page.evaluate(() => {
+const allergyInStarters = await page.evaluate(() => {
   const modal = document.querySelector(".modal-backdrop .sheet");
   const rows = Array.from(modal?.querySelectorAll("li button, .pill-row") || []);
-  const allergy = rows.find((el) => /allergy/i.test(el.textContent || ""));
-  return {
-    found: !!allergy,
-    text: allergy?.textContent?.trim() || null,
-    enable: /enable/i.test(allergy?.textContent || ""),
-  };
-});
-console.log("ALLERGY BEFORE", allergyBefore);
-assert(allergyBefore.found && allergyBefore.enable, "Allergy starter shows Enable before enabling");
-
-await page
-  .locator(".modal-backdrop .sheet li button, .modal-backdrop .sheet .pill-row")
-  .filter({ hasText: /allergy/i })
-  .first()
-  .tap();
-await page.waitForTimeout(800);
-await shot("tap-02-allergy-enabled.png");
-
-// Close sheet if still open (enable switches to entry mode)
-const closeBtn = page.getByRole("button", { name: /close/i });
-if (await closeBtn.count()) {
-  await closeBtn.first().tap();
-  await page.waitForTimeout(400);
-}
-
-// Re-open + → New item → Allergy must be hidden
-await openPlus();
-const newItemTab2 = page.getByRole("tab", { name: /new item/i });
-assert(await newItemTab2.count(), "New item tab available after enabling Allergy");
-await newItemTab2.tap();
-await page.waitForTimeout(400);
-await shot("tap-03-new-item-no-allergy.png");
-
-const allergyAfter = await page.evaluate(() => {
-  const modal = document.querySelector(".modal-backdrop .sheet");
-  const text = modal?.textContent || "";
-  const rows = Array.from(modal?.querySelectorAll("li button, .pill-row") || []);
-  const allergyEnable = rows.some(
+  return rows.some(
     (el) => /allergy/i.test(el.textContent || "") && /enable/i.test(el.textContent || ""),
   );
-  return { allergyEnable, textSnippet: text.slice(0, 200) };
 });
-console.log("ALLERGY AFTER", allergyAfter);
-assert(!allergyAfter.allergyEnable, "Allergy no longer listed as Enable in + New item");
+assert(!allergyInStarters, "Allergy no longer listed as Enable in + New item");
 
 await page.getByRole("button", { name: /close/i }).first().tap();
 await page.waitForTimeout(400);
@@ -133,7 +106,7 @@ assert(/no entry/i.test(chipText), "Allergy all-day chip shows No entry");
 
 await allergyChip.first().tap();
 await page.waitForTimeout(600);
-await shot("tap-04-quick-entry-allergy.png");
+await shot("tap-03-quick-entry-allergy.png");
 
 const entrySheet = await page.evaluate(() => {
   const modal = document.querySelector(".modal-backdrop .sheet");
@@ -151,24 +124,26 @@ assert(entrySheet.open, "Quick Entry opens from Allergy chip tap");
 assert(/allergy/i.test(entrySheet.selectedText), "Quick Entry pre-selected to Allergy");
 assert(entrySheet.hasSave && entrySheet.hasScore, "Allergy rating form ready to record");
 
-// Save a score
 const range = page.locator(".modal-backdrop input[type=range]").first();
 if (await range.count()) {
   await range.fill("4");
 }
 await page.getByRole("button", { name: /save entry/i }).tap();
 await page.waitForTimeout(700);
-await shot("tap-05-after-save.png");
+await shot("tap-04-after-save.png");
 
-const chipAfter = await page.locator("button.allday-chip").filter({ hasText: /allergy/i }).first().innerText();
+const chipAfter = await page
+  .locator("button.allday-chip")
+  .filter({ hasText: /allergy/i })
+  .first()
+  .innerText();
 console.log("CHIP AFTER", chipAfter);
 assert(/4\/5/.test(chipAfter), "Allergy chip updates to recorded score 4/5");
 
-// /items page shows Enabled for Allergy
 await page.goto(BASE + "/items", { waitUntil: "networkidle", timeout: 60000 });
 await page.waitForTimeout(600);
 await dismissCity();
-await shot("tap-06-items-enabled.png");
+await shot("tap-05-items-enabled.png");
 
 const itemsEnabled = await page.evaluate(() => {
   const cards = Array.from(document.querySelectorAll(".list-card"));
@@ -186,7 +161,7 @@ const itemsEnabled = await page.evaluate(() => {
     tplFound: !!tplAllergy,
     btnText: btn?.textContent?.trim() || null,
     disabled: btn?.disabled ?? null,
-    className: btn?.className || null,
+    hasMed: /💊|timed check-in|medication|meds/i.test(document.body.innerText || ""),
   };
 });
 console.log("ITEMS ENABLED", itemsEnabled);
@@ -195,6 +170,7 @@ assert(
   itemsEnabled.tplFound && /enabled/i.test(itemsEnabled.btnText || "") && itemsEnabled.disabled,
   "/items starter Allergy shows Enabled (disabled)",
 );
+assert(!itemsEnabled.hasMed, "/items has no medication starter");
 
 await browser.close();
 

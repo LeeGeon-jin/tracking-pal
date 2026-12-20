@@ -29,8 +29,10 @@ import {
 import { getItem, listEntriesForItem, upsertEntry, upsertItem } from "@/lib/local/items";
 import { listWeatherForDates } from "@/lib/local/weather-cache";
 import {
+  getItemStartDate,
   getItemWeekday,
   type IsoWeekday,
+  withItemStartDate,
   withItemWeekday,
 } from "@/lib/utils/item-schedule";
 import type { LocalDailyWeather, LocalTrackerEntry, LocalTrackerItem } from "@/lib/types";
@@ -55,6 +57,8 @@ export default function ItemDetailPage() {
   const [editId, setEditId] = useState<string | null>(null);
   const [editNote, setEditNote] = useState("");
   const [weekdaySaving, setWeekdaySaving] = useState(false);
+  const [startDateSaving, setStartDateSaving] = useState(false);
+  const [startDateDraft, setStartDateDraft] = useState("");
   const weekdays = useMemo(() => weekdayLabels(locale), [locale]);
 
   useEffect(() => {
@@ -63,6 +67,7 @@ export default function ItemDetailPage() {
       const it = await getItem(params.id);
       setItem(it || null);
       if (!it) return;
+      setStartDateDraft(getItemStartDate(it) || "");
       const ents = await listEntriesForItem(it.id);
       setEntries(ents);
       const dates = ents.map((e) => e.entryDate);
@@ -84,6 +89,24 @@ export default function ItemDetailPage() {
       setTimeout(() => setToast(""), 2000);
     } finally {
       setWeekdaySaving(false);
+    }
+  }
+
+  async function saveStartDate(next: string | null) {
+    if (!item) return;
+    setStartDateSaving(true);
+    try {
+      const updated = await upsertItem({
+        ...item,
+        fieldSchema: withItemStartDate(item.fieldSchema, next),
+      });
+      setItem(updated);
+      setStartDateDraft(getItemStartDate(updated) || "");
+      await refresh();
+      setToast(t("start_date_saved"));
+      setTimeout(() => setToast(""), 2000);
+    } finally {
+      setStartDateSaving(false);
     }
   }
 
@@ -160,6 +183,37 @@ export default function ItemDetailPage() {
             ) : null}
           </section>
         ) : null}
+
+        <section className="mb-4">
+          <label className="label">{t("start_date")}</label>
+          <div className="flex gap-2 items-center mb-1">
+            <input
+              className="field flex-1"
+              type="date"
+              value={startDateDraft}
+              onChange={(e) => setStartDateDraft(e.target.value)}
+              onBlur={() => {
+                const current = getItemStartDate(item) || "";
+                if (startDateDraft === current) return;
+                void saveStartDate(startDateDraft || null);
+              }}
+            />
+            {startDateDraft ? (
+              <button
+                type="button"
+                className="text-sm text-[var(--accent)] shrink-0"
+                disabled={startDateSaving}
+                onClick={() => void saveStartDate(null)}
+              >
+                {t("clear_start_date")}
+              </button>
+            ) : null}
+          </div>
+          <p className="text-xs text-[var(--text-secondary)]">{t("start_date_hint")}</p>
+          {startDateSaving ? (
+            <p className="text-xs text-[var(--text-secondary)]">{t("saving")}</p>
+          ) : null}
+        </section>
 
         <div className="flex gap-2 mb-4 overflow-x-auto">
           {RANGE_KEYS.map((r) => (

@@ -2,6 +2,10 @@
 
 import { ensureLocalAccount, updateLocalAccount } from "./account";
 import { getLocalDb } from "./dexie";
+import {
+  cleanupUntouchedRemovedStarters,
+  ensureDefaultStartersEnabled,
+} from "./items";
 import type { SyncResponse } from "@/lib/types";
 
 let syncing = false;
@@ -136,6 +140,10 @@ export async function syncNow(): Promise<boolean> {
 
 export async function bootstrapSync() {
   await ensureLocalAccount();
+  await cleanupUntouchedRemovedStarters();
+  await ensureDefaultStartersEnabled();
   await initAccountWithServer();
   await syncNow();
+  // Server may still hold an untouched medication starter; drop it locally after pull.
+  await cleanupUntouchedRemovedStarters();
 }

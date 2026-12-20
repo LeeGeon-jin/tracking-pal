@@ -112,24 +112,11 @@ export function getStarterTemplates(locale: AppLocale): StarterTemplate[] {
       defaultTime: null,
       isRecurring: false,
     },
-    {
-      id: "medication",
-      name: t("tpl_med_name"),
-      description: t("tpl_med_desc"),
-      icon: "💊",
-      color: "#0A84FF",
-      cadence: "daily",
-      displayZone: "timeline",
-      fieldType: "boolean_check",
-      fieldSchema: {
-        label: t("tpl_med_label"),
-        sourceTemplate: "medication",
-      },
-      defaultTime: "21:00",
-      isRecurring: true,
-    },
   ];
 }
+
+/** Removed starter template id — used to clean up untouched seeded copies. */
+export const REMOVED_STARTER_TEMPLATE_IDS = ["medication"] as const;
 
 /** @deprecated use getStarterTemplates(locale) */
 export const STARTER_TEMPLATES = getStarterTemplates("zh");

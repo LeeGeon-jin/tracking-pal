@@ -7,6 +7,10 @@ import {
   trackerItems,
 } from "@/lib/db/schema";
 import { resolveAccountFromRequest, dbUnavailable, jsonError } from "@/lib/api/auth";
+import {
+  cleanupUntouchedRemovedStartersForAccount,
+  validateStartDateInSchema,
+} from "@/lib/api/items";
 import type {
   LocalDailyWeather,
   LocalTrackerEntry,
@@ -73,8 +77,11 @@ export async function POST(req: Request) {
     }
   }
 
-  // Upsert items
+  // Upsert items (sanitize/validate fieldSchema.startDate like POST/PATCH /api/items)
   for (const item of body.items || []) {
+    const validated = validateStartDateInSchema(item.fieldSchema);
+    if (!validated.ok) return jsonError(validated.error, 400);
+    const fieldSchema = validated.fieldSchema;
     const existing = await db
       .select()
       .from(trackerItems)
@@ -91,7 +98,7 @@ export async function POST(req: Request) {
         cadence: item.cadence,
         displayZone: item.displayZone,
         fieldType: item.fieldType,
-        fieldSchema: item.fieldSchema,
+        fieldSchema,
         defaultTime: item.defaultTime,
         isRecurring: item.isRecurring,
         sortOrder: item.sortOrder,
@@ -109,7 +116,7 @@ export async function POST(req: Request) {
           cadence: item.cadence,
           displayZone: item.displayZone,
           fieldType: item.fieldType,
-          fieldSchema: item.fieldSchema,
+          fieldSchema,
           defaultTime: item.defaultTime,
           isRecurring: item.isRecurring,
           sortOrder: item.sortOrder,
@@ -119,6 +126,8 @@ export async function POST(req: Request) {
         .where(eq(trackerItems.id, item.id));
     }
   }
+
+  await cleanupUntouchedRemovedStartersForAccount(account.id);
 
   // Upsert entries
   for (const entry of body.entries || []) {

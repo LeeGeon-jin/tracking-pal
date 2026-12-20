@@ -16,9 +16,11 @@ import {
 } from "@/lib/local/items";
 import { todayStr } from "@/lib/utils/date";
 import {
+  getItemStartDate,
   getItemWeekday,
   isoWeekdayFromDateStr,
   type IsoWeekday,
+  withItemStartDate,
   withItemWeekday,
 } from "@/lib/utils/item-schedule";
 import type { Cadence, DisplayZone, FieldType, LocalTrackerItem } from "@/lib/types";
@@ -64,6 +66,7 @@ export default function ItemsPage() {
     defaultTime: "",
     isRecurring: false,
     weekday: defaultWeekday as IsoWeekday,
+    startDate: todayStr(),
   });
 
   const starters = useMemo(() => getStarterTemplates(locale), [locale]);
@@ -88,6 +91,7 @@ export default function ItemsPage() {
       defaultTime: "",
       isRecurring: false,
       weekday: isoWeekdayFromDateStr(selectedDate || todayStr(account?.timezone)),
+      startDate: todayStr(),
     });
     setShowForm(true);
   }
@@ -104,6 +108,7 @@ export default function ItemsPage() {
       defaultTime: item.defaultTime || "",
       isRecurring: item.isRecurring,
       weekday: getItemWeekday(item) ?? defaultWeekday,
+      startDate: getItemStartDate(item) || "",
     });
     setShowForm(true);
   }
@@ -111,6 +116,11 @@ export default function ItemsPage() {
   async function save() {
     if (!form.name.trim()) return;
     const baseSchema = editing?.fieldSchema || defaultSchema(form.fieldType, t);
+    const withWeekday = withItemWeekday(baseSchema, form.cadence, form.weekday);
+    // New custom items default to today; edit may clear startDate with empty string.
+    const startDateValue = editing
+      ? form.startDate || null
+      : form.startDate || todayStr();
     await upsertItem({
       id: editing?.id,
       name: form.name.trim(),
@@ -119,7 +129,7 @@ export default function ItemsPage() {
       cadence: form.cadence,
       displayZone: form.displayZone,
       fieldType: form.fieldType,
-      fieldSchema: withItemWeekday(baseSchema, form.cadence, form.weekday),
+      fieldSchema: withItemStartDate(withWeekday, startDateValue),
       defaultTime: form.defaultTime || null,
       isRecurring: form.isRecurring,
       isArchived: editing?.isArchived || false,
@@ -314,6 +324,25 @@ export default function ItemsPage() {
                 onChange={(weekday) => setForm({ ...form, weekday })}
               />
             ) : null}
+            <label className="label">{t("start_date")}</label>
+            <div className="flex gap-2 items-center mb-1">
+              <input
+                className="field flex-1"
+                type="date"
+                value={form.startDate}
+                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+              />
+              {editing ? (
+                <button
+                  type="button"
+                  className="text-sm text-[var(--accent)] shrink-0"
+                  onClick={() => setForm({ ...form, startDate: "" })}
+                >
+                  {t("clear_start_date")}
+                </button>
+              ) : null}
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] mb-2">{t("start_date_hint")}</p>
             <label className="label">{t("display_zone")}</label>
             <select
               className="field mb-2"
