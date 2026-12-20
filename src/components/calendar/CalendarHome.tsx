@@ -43,10 +43,11 @@ export function CalendarHome() {
   return (
     <div className="page-calendar">
       <header className="cal-header safe-top">
-        <Link href="/month" className="pill-btn">
-          <ChevronLeft /> {formatMonthLabel(selectedDate, locale)}
+        <Link href="/month" className="pill-btn" title={formatMonthLabel(selectedDate, locale)}>
+          <ChevronLeft />
+          <span className="pill-btn-label">{formatMonthLabel(selectedDate, locale)}</span>
         </Link>
-        <div className="pill-group">
+        <div className="pill-group" aria-label={t("add")}>
           <Link
             href="/month"
             className="icon-btn"

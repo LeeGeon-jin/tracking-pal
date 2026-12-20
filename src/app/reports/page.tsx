@@ -74,11 +74,12 @@ export default function ReportsPage() {
   return (
     <div className="page-scroll safe-top">
       <header className="cal-header">
-        <Link href="/" className="pill-btn">
-          ← {t("calendar")}
+        <Link href="/" className="pill-btn" title={t("calendar")}>
+          <span className="pill-btn-label">← {t("calendar")}</span>
         </Link>
-        <div className="flex gap-2">
+        <div className="cal-header-actions">
           <button
+            type="button"
             className="pill-btn"
             onClick={async () => {
               await copyMarkdown(build());
@@ -86,15 +87,16 @@ export default function ReportsPage() {
               setTimeout(() => setToast(""), 2000);
             }}
           >
-            {t("copy_md")}
+            <span className="pill-btn-label">{t("copy_md")}</span>
           </button>
           <button
+            type="button"
             className="pill-btn pill-accent"
             onClick={() =>
               downloadMarkdown(`tracking-pal-report-${start}_${end}.md`, build())
             }
           >
-            {t("export_md")}
+            <span className="pill-btn-label">{t("export_md")}</span>
           </button>
         </div>
       </header>

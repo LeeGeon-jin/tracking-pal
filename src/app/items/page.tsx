@@ -161,11 +161,11 @@ export default function ItemsPage() {
   return (
     <div className="page-scroll safe-top">
       <header className="cal-header">
-        <Link href="/" className="pill-btn">
-          ← {t("calendar")}
+        <Link href="/" className="pill-btn" title={t("calendar")}>
+          <span className="pill-btn-label">← {t("calendar")}</span>
         </Link>
-        <button className="pill-btn pill-accent" onClick={openCreate}>
-          {t("create_new")}
+        <button type="button" className="pill-btn pill-accent" onClick={openCreate}>
+          <span className="pill-btn-label">{t("create_new")}</span>
         </button>
       </header>
 

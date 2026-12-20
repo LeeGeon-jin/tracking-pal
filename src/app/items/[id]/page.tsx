@@ -149,15 +149,15 @@ export default function ItemDetailPage() {
   return (
     <div className="page-scroll safe-top">
       <header className="cal-header">
-        <Link href="/items" className="pill-btn">
-          ← {t("items")}
+        <Link href="/items" className="pill-btn" title={t("items")}>
+          <span className="pill-btn-label">← {t("items")}</span>
         </Link>
-        <div className="flex gap-2">
-          <button className="pill-btn" onClick={() => void copyMd()}>
-            {t("copy_md")}
+        <div className="cal-header-actions">
+          <button type="button" className="pill-btn" onClick={() => void copyMd()}>
+            <span className="pill-btn-label">{t("copy_md")}</span>
           </button>
-          <button className="pill-btn pill-accent" onClick={() => void exportMd()}>
-            {t("export_md")}
+          <button type="button" className="pill-btn pill-accent" onClick={() => void exportMd()}>
+            <span className="pill-btn-label">{t("export_md")}</span>
           </button>
         </div>
       </header>
