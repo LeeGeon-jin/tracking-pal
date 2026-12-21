@@ -1,6 +1,13 @@
 /* Tracking Pal Service Worker — cache shell + Web Push */
-const CACHE = "tracking-pal-v1";
-const PRECACHE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "tracking-pal-v2";
+const PRECACHE = [
+  "/",
+  "/manifest.webmanifest?v=2",
+  "/icons/icon-192.png?v=2",
+  "/icons/icon-512.png?v=2",
+  "/icons/apple-touch-icon.png?v=2",
+  "/icons/icon.svg?v=2",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -48,8 +55,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icons/icon-192.png?v=2",
+      badge: "/icons/icon-192.png?v=2",
       data: { url: payload.url || "/" },
     }),
   );

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF4D42"/>
+      <stop offset="1" stop-color="#E53935"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#FFFFFF"/>
+  <rect width="512" height="154" fill="url(#red)"/>
+  <rect x="132" y="26" width="44" height="92" rx="22" fill="#3A3A3C"/>
+  <rect x="336" y="26" width="44" height="92" rx="22" fill="#3A3A3C"/>
+  <g>
+    <circle cx="78" cy="224" r="22" fill="#10B981"/>
+    <circle cx="197" cy="224" r="22" fill="#F59E0B"/>
+    <circle cx="315" cy="224" r="22" fill="#A855F7"/>
+    <circle cx="434" cy="224" r="22" fill="#FB923C"/>
+    <circle cx="78" cy="333" r="22" fill="#84CC16"/>
+    <circle cx="197" cy="333" r="22" fill="#EC4899"/>
+    <circle cx="315" cy="333" r="22" fill="#10B981"/>
+    <circle cx="434" cy="333" r="22" fill="#F59E0B"/>
+    <circle cx="78" cy="442" r="22" fill="#FB923C"/>
+    <circle cx="197" cy="442" r="22" fill="#A855F7"/>
+    <circle cx="315" cy="442" r="22" fill="#34D399"/>
+    <circle cx="434" cy="442" r="22" fill="#EC4899"/>
+  </g>
+  <polyline points="92,424 172,376 232,398 308,330 358,350 424,262" fill="none" stroke="#0A7AFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
