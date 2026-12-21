@@ -15,7 +15,9 @@ export const metadata: Metadata = {
   formatDetection: {
     telephone: false,
   },
-  manifest: "/manifest.webmanifest",
+  // Cache-bust so installed PWAs pick up the new coral calendar icon set.
+  // Browser favicon / apple-touch come from src/app/{favicon.ico,icon.svg,apple-icon.png}.
+  manifest: "/manifest.webmanifest?v=2",
 };
 
 export const viewport: Viewport = {
@@ -33,7 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        {/* Explicit 180×180 asset with cache-bust for iOS home-screen installs */}
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" />
       </head>
       <body>
         <MobileShell>{children}</MobileShell>
